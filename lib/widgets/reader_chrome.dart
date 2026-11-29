@@ -104,6 +104,62 @@ class FocusExitPill extends StatelessWidget {
   }
 }
 
+/// Blocks the reader only when essential data cannot be loaded. A retry stays
+/// available so readers do not have to restart the app after a transient failure.
+class ReaderErrorOverlay extends StatelessWidget {
+  const ReaderErrorOverlay({
+    super.key,
+    required this.message,
+    required this.retrying,
+    required this.onRetry,
+  });
+
+  final String message;
+  final bool retrying;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Container(
+        color: Colors.white,
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.error_outline, size: 48, color: Colors.redAccent),
+                const SizedBox(height: 12),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'amiri',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: retrying ? null : onRetry,
+                  icon: retrying
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh),
+                  label: Text(retrying ? 'جارٍ المحاولة...' : 'إعادة المحاولة'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ReaderHeader extends StatelessWidget {
   const ReaderHeader({
     super.key,

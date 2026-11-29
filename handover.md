@@ -6,14 +6,16 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.15.0-beta` (`b8dee8f`; CI pending)
-- Latest shipped release APKs (`v1.14.0-beta`, all upload-key signed):
-  - `app-release.apk` (universal): **332.5 MB / 317.1 MiB**
-  - `app-arm64-v8a-release.apk`: **299.5 MB / 285.6 MiB** (saves 33.0 MB)
-  - `app-armeabi-v7a-release.apk`: **297.0 MB / 283.2 MiB** (saves 35.6 MB)
-  - `app-x86_64-release.apk`: **301.0 MB / 287.0 MiB** (saves 31.6 MB)
+- Latest tag: `v1.15.0-beta` (`b8dee8f`; CI run `46264884443` succeeded)
+- Latest shipped release APKs (`v1.15.0-beta`, all upload-key signed; byte sizes
+  match `v1.14.0-beta`):
+  - `app-release.apk` (universal): **332,527,085 bytes / 332.5 MB**
+  - `app-arm64-v8a-release.apk`: **299,497,695 bytes / 299.5 MB**
+  - `app-armeabi-v7a-release.apk`: **296,975,935 bytes / 297.0 MB**
+  - `app-x86_64-release.apk`: **300,971,217 bytes / 301.0 MB**
+- Latest code: async error states included here; tagged `v1.16.0-beta` (CI pending)
 - `flutter analyze`: clean
-- `flutter test`: 39/39 passing
+- `flutter test`: 46/46 passing
 
 The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
 compiled Warsh `.svg.vec` pages. The ayah hit layer comes from vendored
@@ -125,9 +127,15 @@ current visually exact build.
   tabs, focus mode, ayah-only long-press bookmarks, current menu navigation,
   split-APK release notes, real repo URLs and no reference to removed audio.
 - `[open]` Derive 604 from `quranPages` or a manifest instead of hardcoding.
-- `[partly done]` Add `mounted` guards and error states to async loaders: guards
-  added to the data loaders, startup callback and way switch; error states still
-  open.
+- `[done]` Async error states: `ReaderBootstrap` captures asset and preference
+  load failures separately; a blocking `ReaderErrorOverlay` with retry appears
+  only when essential data fails, while preference failures fall back to
+  defaults and show a snackbar. `PersistenceErrorReporter` reports each failed
+  save once, re-arms after a successful write, and lets bookmark import suppress
+  its success message when persistence failed. Added bootstrap, overlay and
+  reporter tests. `flutter analyze` clean, `flutter test` 46/46, web release
+  build succeeds. Browser MCP stayed paused, so a fresh visual-hash comparison
+  was not captured for this change.
 - `[open]` Raw SVG fixtures are 329 MB in the working tree; consider Git LFS or a
   separate artifact repo.
 
@@ -173,9 +181,21 @@ current visually exact build.
   `46259339301` succeeded and published four signed assets at `v1.14.0-beta`
   (universal 332.5 MB, arm64 299.5 MB, armeabi-v7a 297.0 MB, x86_64 301.0 MB).
 - 2026-11-29: Point 6 refactor/README part done, committed and tagged
-  `v1.15.0-beta` (CI pending): `quran_page.dart` 1187 → 747 lines with pref/data, page-rendering,
-  chrome and tab widgets extracted into five new files; README audio/five-tab
-  docs replaced with the current four-tab, ayah-bookmark, focus-mode and
-  split-APK behaviour. `flutter analyze` clean, `flutter test` 39/39, web
-  release build succeeds, and home/menu screenshots are byte-identical to the
-  pre-refactor baseline on two ports.
+  `v1.15.0-beta`: `quran_page.dart` 1187 → 747 lines with pref/data,
+  page-rendering, chrome and tab widgets extracted into five new files; README
+  audio/five-tab docs replaced with the current four-tab, ayah-bookmark,
+  focus-mode and split-APK behaviour. `flutter analyze` clean, `flutter test`
+  39/39, web release build succeeds, and home/menu screenshots are
+  byte-identical to the pre-refactor baseline on two ports. CI run
+  `46264884443` succeeded and published four signed APKs with byte sizes
+  identical to `v1.14.0-beta`.
+- 2026-11-29: Async error states done, committed and tagged `v1.16.0-beta`
+  (CI pending): startup loading moved to `lib/data/reader_bootstrap.dart`, which keeps
+  essential-asset and preference failures separate; `ReaderErrorOverlay` adds a
+  retry action for fatal asset failures; `PersistenceErrorReporter` shows each
+  failed save once and re-arms after success. Preference read failures now open
+  the menu on the default tab and show a snackbar instead of throwing. Added
+  `reader_bootstrap_test.dart`, `reader_chrome_test.dart` and
+  `persistence_error_reporter_test.dart`; `flutter analyze` clean, `flutter
+  test` 46/46, web release build succeeds. Visual screenshot check was skipped
+  because Browser MCP remained paused.

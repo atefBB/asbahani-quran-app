@@ -13,8 +13,10 @@ import 'package:asbahani/data/bookmark_transfer.dart';
 import 'package:asbahani/data/page_data.dart';
 import 'package:asbahani/data/ayah_geometry.dart';
 import 'package:asbahani/data/page_prefetch.dart';
+import 'package:asbahani/data/persistence_error_reporter.dart';
 import 'package:asbahani/data/quran_assets.dart';
 import 'package:asbahani/data/quran_navigation.dart';
+import 'package:asbahani/data/reader_bootstrap.dart';
 import 'package:asbahani/data/reader_preferences.dart';
 import 'package:asbahani/screens/quran_menu_tab.dart';
 import 'package:asbahani/screens/quran_tabs.dart';
@@ -31,10 +33,15 @@ class QuranPage extends StatefulWidget {
 class _QuranPageState extends State<QuranPage> {
   TextEditingController searchController = TextEditingController();
   dynamic _pageController;
+  final ReaderBootstrap _bootstrap = const ReaderBootstrap();
+  late final PersistenceErrorReporter _persistenceErrors;
+  String? _loadError;
+  bool _retrying = false;
 
   @override
   void initState() {
     super.initState();
+    _persistenceErrors = PersistenceErrorReporter(show: _showMessage);
     initialization();
   }
 
@@ -81,41 +88,60 @@ class _QuranPageState extends State<QuranPage> {
     super.dispose();
   }
 
-  // Load Quran JSON data from assets
-  Future<void> _loadQuranData() async {
-    final data = await QuranAssets.ayahs();
-    if (!mounted) return;
-    setState(() {
-      quran = data;
-      _ayahSearchIndex = AyahSearchIndex(data);
-    });
+  /// Loads assets and preferences in one place so failures can be reported
+  /// instead of surfacing as unhandled async exceptions.
+  Future<void> _bootstrapReader({bool jumpToPage = true}) async {
+    try {
+      final snapshot = await _bootstrap.load();
+      if (!mounted) return;
+      _applySnapshot(snapshot, jumpToPage: jumpToPage);
+      if (snapshot.preferencesError != null) {
+        _showMessage('تعذّر تحميل الإعدادات والمحفوظات');
+      }
+    } finally {
+      FlutterNativeSplash.remove();
+    }
   }
 
-  Future<void> _loadQuranChapters() async {
-    final data = await QuranAssets.chapters();
-    if (!mounted) return;
+  void _applySnapshot(ReaderSnapshot snapshot, {required bool jumpToPage}) {
+    final prefs = snapshot.preferences;
+    final currentPage = jumpToPage
+        ? prefs.lastOpenedPage
+        : (_pageController.hasClients
+            ? (_pageController.page?.round() ?? 0) + 1
+            : 1);
+
     setState(() {
-      chapters = data;
+      if (snapshot.hasEssentialData) {
+        quran = snapshot.ayahs;
+        chapters = snapshot.chapters;
+        quranPagesIndex = snapshot.pagesIndex;
+        _ayahSearchIndex = AyahSearchIndex(snapshot.ayahs);
+        _loadError = null;
+      } else {
+        _loadError = 'تعذّر تحميل بيانات المصحف';
+      }
+      bookmarks = prefs.bookmarks;
+      ayahBookmarks = prefs.ayahBookmarks;
+      activeWayIndex = prefs.activeWayIndex;
+      _focusHintSeen = prefs.focusHintSeen;
+      _keepAwake = prefs.keepAwake;
+      _retrying = false;
     });
+
+    if (jumpToPage && snapshot.hasEssentialData) {
+      _pageController.jumpToPage(prefs.lastOpenedPage - 1);
+    }
+    _prefetchNeighbors(currentPage);
   }
 
-  Future<void> _loadQuranPagesIndex() async {
-    final data = await QuranAssets.pagesIndex();
-    if (!mounted) return;
-    setState(() {
-      quranPagesIndex = data;
-    });
-  }
-
-  Future<void> _loadBookmarks() async {
-    bookmarks = await ReaderPreferences.bookmarks();
-    ayahBookmarks = await ReaderPreferences.ayahBookmarks();
-    if (mounted) setState(() {});
+  Future<void> _retryBootstrap() async {
+    if (_retrying) return;
+    setState(() => _retrying = true);
+    await _bootstrapReader(jumpToPage: false);
   }
 
   Future<void> _saveActiveWayIndex(int newActiveWayIndex) async {
-    await ReaderPreferences.setActiveWayIndex(newActiveWayIndex);
-
     if (!mounted) return;
     setState(() {
       activeWayIndex = newActiveWayIndex;
@@ -124,11 +150,20 @@ class _QuranPageState extends State<QuranPage> {
         ? _pageController.page?.round() ?? 0
         : 0;
     _prefetchNeighbors(current + 1);
+    await _persistenceErrors.run(
+      'way',
+      'تعذّر حفظ نوع المصحف',
+      () => ReaderPreferences.setActiveWayIndex(newActiveWayIndex),
+    );
   }
 
   Future<void> _setKeepAwake(bool enabled) async {
     setState(() => _keepAwake = enabled);
-    await AppPreferences.setKeepAwake(enabled);
+    await _persistenceErrors.run(
+      'wake',
+      'تعذّر حفظ إعداد الإضاءة',
+      () => AppPreferences.setKeepAwake(enabled),
+    );
     try {
       if (enabled) {
         await WakelockPlus.enable();
@@ -140,10 +175,24 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  Future<void> _saveBookmarks() => ReaderPreferences.setBookmarks(bookmarks);
+  Future<bool> _saveBookmarks() => _persist(
+        'bookmarks',
+        'تعذّر حفظ المحفوظات',
+        () => ReaderPreferences.setBookmarks(bookmarks),
+      );
 
-  Future<void> _saveAyahBookmarks() =>
-      ReaderPreferences.setAyahBookmarks(ayahBookmarks);
+  Future<bool> _saveAyahBookmarks() => _persist(
+        'ayahBookmarks',
+        'تعذّر حفظ المحفوظات',
+        () => ReaderPreferences.setAyahBookmarks(ayahBookmarks),
+      );
+
+  Future<bool> _persist(
+    String key,
+    String message,
+    Future<void> Function() write,
+  ) =>
+      _persistenceErrors.run(key, message, write);
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -215,7 +264,11 @@ class _QuranPageState extends State<QuranPage> {
         ayahBookmarks = merged.bookmarks.ayahs;
       });
       _bookmarksVersion.value++;
-      await Future.wait([_saveBookmarks(), _saveAyahBookmarks()]);
+      final saved = await Future.wait([
+        _saveBookmarks(),
+        _saveAyahBookmarks(),
+      ]);
+      if (!saved.every((ok) => ok)) return; // reporter already showed the error
 
       final skipped = parsed.skipped > 0
           ? ' (تم تجاهل ${parsed.skipped} إدخال غير صالح)'
@@ -346,29 +399,10 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   void initialization() {
-    // This is where you can initialize the resources needed by your app while
-    // the splash screen is displayed.
+    // The splash stays up until the first bootstrap snapshot is applied.
     _pageController = PageController();
-
-    _loadQuranData();
-    _loadQuranChapters();
-    _loadQuranPagesIndex();
-    _loadBookmarks();
-
-    // Load the last opened page after the first frame
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      int lastOpenedPage = await ReaderPreferences.lastOpenedPage();
-      activeWayIndex = await ReaderPreferences.activeWayIndex();
-      _focusHintSeen = await ReaderPreferences.focusHintSeen();
-      _keepAwake = await AppPreferences.keepAwake();
-      if (!mounted) return;
-
-      _pageController
-          .jumpToPage(lastOpenedPage - 1); // Page starts from 0, so subtract 1
-
-      _prefetchNeighbors(lastOpenedPage);
-
-      FlutterNativeSplash.remove();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_bootstrapReader());
     });
   }
 
@@ -439,7 +473,11 @@ class _QuranPageState extends State<QuranPage> {
 
     if (_showFocusHint) {
       _focusHintSeen = true;
-      ReaderPreferences.setFocusHintSeen();
+      unawaited(_persist(
+        'focusHint',
+        'تعذّر حفظ إعداد التركيز',
+        ReaderPreferences.setFocusHintSeen,
+      ));
       _focusHintTimer = Timer(const Duration(seconds: 3), () {
         if (mounted) setState(() => _showFocusHint = false);
       });
@@ -479,7 +517,11 @@ class _QuranPageState extends State<QuranPage> {
         PageView.builder(
           controller: _pageController,
       onPageChanged: (index) {
-        ReaderPreferences.setLastOpenedPage(index + 1);
+        unawaited(_persist(
+          'page',
+          'تعذّر حفظ آخر صفحة',
+          () => ReaderPreferences.setLastOpenedPage(index + 1),
+        ));
         _prefetchNeighbors(index + 1);
         if (_highlightAyahPage != null && _highlightAyahPage != index + 1) {
           _clearAyahHighlight();
@@ -549,6 +591,12 @@ class _QuranPageState extends State<QuranPage> {
           height: 1,
           child: PagePrefetchOverlay(controller: _pagePrefetch),
         ),
+        if (_loadError != null)
+          ReaderErrorOverlay(
+            message: _loadError!,
+            retrying: _retrying,
+            onRetry: _retryBootstrap,
+          ),
       ],
     );
   }
@@ -558,7 +606,14 @@ class _QuranPageState extends State<QuranPage> {
     int? initialTabIndex,
     QuranMenuSection initialMenuSection = QuranMenuSection.all,
   }) async {
-    int tabIndex = initialTabIndex ?? await ReaderPreferences.lastTabPanelIndex();
+    var tabIndex = initialTabIndex ?? 0;
+    if (initialTabIndex == null) {
+      try {
+        tabIndex = await ReaderPreferences.lastTabPanelIndex();
+      } catch (_) {
+        _showMessage('تعذّر تحميل التبويب الأخير');
+      }
+    }
     // The old juzz/hizb tab (index 4) was merged into the surah tab.
     if (tabIndex >= 4) {
       tabIndex = 0;
@@ -580,7 +635,12 @@ class _QuranPageState extends State<QuranPage> {
 
                 tabController.addListener(() {
                   if (!tabController.indexIsChanging) {
-                    ReaderPreferences.setLastTabPanelIndex(tabController.index);
+                    unawaited(_persist(
+                      'tab',
+                      'تعذّر حفظ التبويب',
+                      () => ReaderPreferences.setLastTabPanelIndex(
+                          tabController.index),
+                    ));
                   }
                 });
 
