@@ -1,6 +1,6 @@
 # Al-Asbahani (الأصبهاني)
 
-A beautiful and feature-rich Quran reading application built with **Flutter**, designed for an optimal reading experience with support for multiple recitation styles and Warsh audio playback.
+An offline Quran reading application built with **Flutter**, designed for a focused reading experience with two mushaf styles, ayah bookmarks and fast navigation.
 
 <p align="center">
   <img src="assets/asbahani-logo.png" alt="Al-Asbahani Logo" width="150" />
@@ -9,21 +9,21 @@ A beautiful and feature-rich Quran reading application built with **Flutter**, d
 ## ✨ Features
 
 - **Complete Quran Display**: All 604 pages rendered in a smooth, swipeable page view
-- **Multiple Recitation Styles (Riwayat)**:
-  - 🕌 **Mushaf King Fahd Complex** — Warsh via Al-Azraq (North African recitation)
-  - 📖 **Al-Asbahani** — Prepared by Ali Saleh (default)
-- **Verse Audio Playback (Warsh)**: Listen to any verse in Warsh recitation by Yassin Al-Jazaery, streamed directly from EveryAyah.com CDN
-- **Page Recitation**: Play the full-page MP3 audio for any page — uses Abdul Basit Warsh recitation as primary source, with automatic fallback to Ibrahim Aldosary Warsh recitation for any missing pages
+- **Two Mushaf Styles**:
+  - 🕌 **Mushaf King Fahd Complex** — Warsh via Al-Azraq, rendered from compiled `.svg.vec` pages
+  - 📖 **Al-Asbahani** — Prepared by Ali Saleh (default), rendered from page images
+- **Ayah Bookmarks**: Long-press a verse on an Al-Azraq page to save it, with a highlight when you return
+- **Bookmark Backup**: Export page and ayah bookmarks to one JSON file and merge them back on import
 - **RTL Navigation**: Right-to-left page swiping matching Arabic reading direction
-- **Smart Bookmarks**: Save and quickly access your favorite pages
+- **Focus Mode**: Swipe up from the bottom edge to hide the page chrome; swipe down from the top to exit
 - **Last Page Memory**: Automatically resumes where you left off
-- **Surah Index**: Quick navigation to any of the 114 chapters
+- **Quick Navigation**: Surah, juz and hizb lists share one searchable menu; tap the page number to jump to a page
 - **Search Functionality**: Search ayah text with diacritic-insensitive matching
 - **Hizb & Juz Indicators**: Visual hizb quarter markers in the page header
-- **Screen Wake Lock**: Prevents screen from turning off during reading
-- **Responsive Design**: Adapts beautifully to both portrait and landscape orientations
+- **Screen Wake Lock**: Keeps the screen on while reading; can be turned off in settings
+- **Responsive Design**: Adapts to both portrait and landscape orientations
 - **Web Support**: Run in any Chromium-based browser (Chrome, Brave, Edge, etc.)
-- **Arabic Typography**: Custom Amiri and Avenir fonts for authentic Arabic rendering
+- **Arabic Typography**: Custom Amiri and Avenir Arabic fonts for authentic rendering
 
 ## 📱 Screenshots
 
@@ -36,15 +36,15 @@ A beautiful and feature-rich Quran reading application built with **Flutter**, d
 
 ### Prerequisites
 
-- Flutter SDK (>=3.5.3)
-- Dart SDK (>=3.5.3)
+- Flutter SDK (3.44.1 is used by CI)
+- Dart SDK
 - Android Studio / VS Code with Flutter extensions
 
 ### Installation
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/your-username/asbahani-quran-app.git
+   git clone https://github.com/atefBB/asbahani-quran-app.git
    cd asbahani-quran-app
    ```
 
@@ -60,23 +60,29 @@ A beautiful and feature-rich Quran reading application built with **Flutter**, d
 
 ### Running on Web (Chromium)
 
-```bash
-flutter run -d chrome
-```
-
-Or run a local web server and open any browser manually:
+Build a release bundle and serve it over HTTP:
 
 ```bash
-flutter run -d web-server --web-port=8080
+flutter build web --release
+python3 -m http.server 8080 --directory build/web
 # Then open http://localhost:8080
 ```
+
+The debug `flutter run -d web-server` target is not usable here: it serves
+`web_entrypoint.dart.js` with the wrong MIME type.
 
 ### Building for Production
 
 **Android APK:**
 ```bash
-flutter build apk --release
+flutter build apk --release                  # universal
+flutter build apk --release --split-per-abi  # one per ABI
 ```
+
+Pushing a `v*.*.*` tag runs `.github/workflows/flutter-build-apk.yml`, which
+signs with the upload key and publishes the universal and three split APKs to
+the matching GitHub release. Release signing needs the `KEYSTORE_BASE64`,
+`KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` repository secrets.
 
 **Android App Bundle:**
 ```bash
@@ -97,22 +103,35 @@ flutter build web --release
 
 ```
 lib/
-├── main.dart              # Entry point; initializes wakelock & splash screen
-├── quran_app.dart         # Alternative Quran app widget (using flutter_quran package)
+├── main.dart                  # Entry point; initializes splash screen and app
 ├── data/
-│   └── page_data.dart     # Page metadata model (surah numbers, hizb quarters for 604 pages)
+│   ├── app_preferences.dart    # Wake-lock preference
+│   ├── ayah_geometry.dart      # Ayah hit polygons and highlight painter
+│   ├── ayah_search.dart        # Diacritic-insensitive ayah search index
+│   ├── bookmark_transfer.dart  # Bookmark JSON export/import and merge
+│   ├── page_data.dart          # Page metadata (surah numbers, hizb quarters)
+│   ├── page_prefetch.dart      # Neighbouring-page prefetch controller
+│   ├── quran_assets.dart       # JSON asset loaders and ayah-to-page lookup
+│   ├── quran_navigation.dart   # Surah/juz/hizb menu index
+│   └── reader_preferences.dart # Stored reader state (page, tab, bookmarks)
 ├── models/
-│   └── chapter.dart       # Chapter model (id, page, name, verse count, type)
-└── screens/
-    ├── quran_screen.dart  # MaterialApp with Arabic theming & font configuration
-    └── quran_page.dart    # Main reading interface with bottom sheet menu & audio playback
+│   └── chapter.dart            # Chapter model
+├── screens/
+│   ├── quran_menu_tab.dart     # Combined surah/juz/hizb menu
+│   ├── quran_page.dart         # Reader screen: page view, gestures and sheet
+│   ├── quran_screen.dart       # MaterialApp with Arabic theming and fonts
+│   └── quran_tabs.dart         # Search, bookmarks and settings tabs
+└── widgets/
+    ├── quran_page_image.dart   # PNG/vector page rendering and ayah overlay
+    └── reader_chrome.dart      # Header, footer and focus-mode chrome
 
 assets/
-├── quran_pages/          # Asbahani recitation page images (604 PNGs)
+├── quran_pages/          # Asbahani page images (604 PNGs)
 ├── azrak/                # Warsh via Al-Azraq pages (604 compiled .svg.vec files)
 ├── quran.json            # Complete Quran text with metadata
 ├── chapters.json         # 114 surahs with names, verse counts, page numbers
-├── fonts/                # Amiri & Avenir Arabic fonts
+├── quran-pages-index.json # Ayah ranges for each page
+├── fonts/                # Amiri and Avenir Arabic fonts
 └── *.png                 # App logos and splash screen assets
 ```
 
@@ -126,15 +145,15 @@ assets/
 
 | Package | Purpose |
 |---------|---------|
-| `al_quran` | Surah metadata lookup by page number |
-| `shared_preferences` | Local storage for bookmarks & preferences |
+| `shared_preferences` | Local storage for bookmarks and reader preferences |
 | `vector_graphics` | Renders the compiled Warsh `.svg.vec` pages |
 | `dartarabic` | Arabic text processing (diacritic removal) |
 | `wakelock_plus` | Keep screen on while reading |
 | `share_plus` | Share exported bookmark files |
 | `file_picker` | Choose a bookmark file to import |
 | `flutter_native_splash` | Custom branded splash screen |
-| `flutter_launcher_icons` | App icon generation |
+| `flutter_launcher_icons` / `icons_launcher` | App icon generation |
+| `package_rename` | Sets the Android package name |
 
 ### Assets
 - **Page Assets**: 604 PNG pages (Asbahani) and 604 compiled `.svg.vec` pages (Warsh via Al-Azraq)
@@ -144,65 +163,30 @@ assets/
 ## 📖 Usage Guide
 
 ### Navigation
-- **Swipe left/right** to move between pages
-- **Tap anywhere** on the page to open the bottom menu
+- **Swipe right/left** to move forward/backward through the mushaf (RTL order)
+- **Tap the page** to open the bottom menu
+- **Tap the surah or hizb label** in the header to open the matching menu section
+- **Tap the page number** in the footer to jump directly to a page
+- **Swipe up from the bottom edge** to enter focus mode, and down from the top edge to exit
 
 ### Bottom Menu Tabs
 
-1. **السور (Chapters)**: Browse all 114 surahs; tap to jump to any chapter
+1. **القرآن (Navigation)**: One searchable list with سور / أجزاء / أحزاب filters; tap an entry to jump to it
 2. **البحث (Search)**: Search Quran text (works without diacritics for easier matching)
-3. **العلامات (Bookmarks)**: Access your saved pages
-4. **المصاحف (Recitation Styles)**: Switch between Asbahani and Azrak recitations
-5. **الجزء والحزب (Juz & Hizb)**: Navigate by juz or hizb
-
-### Audio Playback (Warsh Recitation)
-
-#### Verse Playback
-- Open the **Search** tab and search for a verse
-- Tap the **▶ play button** next to any search result to listen to that verse in Warsh recitation (Yassin Al-Jazaery)
-- Tap the **⏹ stop button** to stop playback
-- A loading spinner appears while audio is buffering
-- Audio is streamed from [EveryAyah.com](https://everyayah.com) CDN — requires internet connection
-
-#### Page Recitation
-
-- Tap the **▶ play button** ▶ in the page header to recite the entire current page
-- The page plays as a single audio file from start to finish
-- Tap the **⏹ stop button** (turns green while playing) to stop
-- Page recitation auto-stops when swiping to a different page
-- **Primary reciter**: Abdul Basit (عبد الباسط) — Warsh recitation
-- **Fallback reciter**: Ibrahim Al-Dosary (إبراهيم الدوسري) — automatically used for pages not available in the primary source
+3. **العلامات (Bookmarks)**: Saved pages and ayahs, plus JSON export/import
+4. **المصاحف (Settings)**: Wake-lock switch and mushaf style selection
 
 ### Bookmarks
-- Tap the **bookmark icon** in the page header to save/remove the current page
-- Bookmarked pages show a filled bookmark icon
-- Long-press a verse to save/remove it; saved verses appear in the bookmark tab
-- Open the bookmark tab to **تصدير** (export) both page and verse bookmarks as a
-  single shareable `.json` file, or **استيراد** (import) one back. Importing
-  merges with your current bookmarks and skips duplicates.
+- On an Al-Azraq (vector) page, **long-press a verse** to save or remove it; saved verses are highlighted when you return
+- Page bookmarks are preserved from earlier releases and remain available in the bookmark tab
+- In the bookmark tab, tap **تصدير** to share one `.json` file containing both page and ayah bookmarks, or **استيراد** to pick a file back. Importing merges with your current bookmarks and skips duplicates.
 
 ## ⚙️ Configuration
 
 ### App Metadata
 - **App Name**: الأصبهاني (Al-Asbahani)
 - **Package Name**: `com.quran.alasbahani`
-- **Version**: 1.0.0+1
-
-### Audio Sources
-
-#### Single Verse Audio
-- **Reciter**: Yassin Al-Jazaery (ياسين الجزائري)
-- **Recitation Style**: Warsh 'an Nafi' (ورش عن نافع)
-- **CDN**: EveryAyah.com
-- **URL Pattern**: `https://everyayah.com/data/warsh/warsh_yassin_al_jazaery_64kbps/{surah}{ayah}.mp3`
-
-#### Full Page Audio
-- **Primary Reciter**: Abdul Basit (عبد الباسط) — Warsh recitation
-- **Fallback Reciter**: Ibrahim Al-Dosary (إبراهيم الدوسري) — automatically used for unavailable pages
-- **CDN**: EveryAyah.com
-- **URL Pattern**: `https://everyayah.com/data/warsh/warsh_Abdul_Basit_128kbps/PageMp3s/Page{page}.mp3`
-- **Fallback Pattern**: `https://everyayah.com/data/warsh/warsh_ibrahim_aldosary_128kbps/PageMp3s/Page{page}.mp3`
-- The app caches which URL works per page to avoid re-checking on subsequent plays
+- **Version**: set in `pubspec.yaml`; tagged releases use `v*.*.*-beta` tags
 
 ### Customizing the Splash Screen
 
@@ -249,25 +233,21 @@ This application is a **waqf (endowment) for the sake of Allah** — it is not t
 ## 🙏 Acknowledgments
 
 - Quran text and page images sourced from verified Islamic resources
-- Warsh audio provided by [EveryAyah.com](https://everyayah.com) — Yassin Al-Jazaery recitation
-- Amiri font for beautiful Arabic typography
+- Amiri font for Arabic typography; Avenir Arabic Regular is vendored under its MIT licence
 - The Flutter community for excellent packages and documentation
 
 ## 📞 Support
 
-For questions, suggestions, or bug reports, please open an issue on [GitHub](https://github.com/your-username/asbahani-quran-app/issues).
+For questions, suggestions, or bug reports, please open an issue on [GitHub](https://github.com/atefBB/asbahani-quran-app/issues).
 
 ---
 
 ## 📋 Recent Updates
 
-### March 2025
-
-- **Audio playback reliability**: Fixed race conditions when rapidly switching between verses — playback is now properly stopped before loading a new audio URL, and state updates are guarded against loading transitions to prevent inconsistencies.
-- **Search audio state indicator**: Fixed the search results bottom sheet not showing the playing state (green stop icon / loading spinner) after clicking a verse's play button — the UI now properly reflects playback status by using reactive state notifiers.
-- **Page recitation**: Added a play button in the page header to recite the entire page as a single audio file. Uses Abdul Basit Warsh recitation with automatic fallback to Ibrahim Al-Dosary for missing pages.
-- **Page recitation source fix**: Switched from verse-by-verse playback to full-page MP3 files for better listening experience.
-- **Offline detection**: Added network connectivity detection — when tapping play buttons without an internet connection, the app now shows a clear "لا يوجد اتصال بالإنترنت" (no internet connection) message instead of a raw error.
+- **Split APKs** (`v1.14.0-beta`): tagged releases now publish a universal APK plus one APK per ABI. The ARM builds are roughly 32–36 MB smaller than the universal one.
+- **Bookmark backup** (`v1.11.1-beta`): export page and ayah bookmarks to one shareable JSON file; importing merges them with existing bookmarks.
+- **Smaller install** (`v1.10.0-beta`): removed the unused bundled database and package fonts, and dropped the release `INTERNET` permission.
+- **Reader polish**: combined surah/juz/hizb navigation into one menu, added focus mode with edge swipes, and added ayah highlights for saved verses.
 
 ---
 

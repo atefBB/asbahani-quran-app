@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:vector_graphics/vector_graphics_compat.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:dartarabic/dartarabic.dart';
 import 'dart:async';
 import 'dart:convert';
-import 'package:flutter/services.dart'; // For loading the JSON file
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
@@ -16,8 +13,13 @@ import 'package:asbahani/data/bookmark_transfer.dart';
 import 'package:asbahani/data/page_data.dart';
 import 'package:asbahani/data/ayah_geometry.dart';
 import 'package:asbahani/data/page_prefetch.dart';
+import 'package:asbahani/data/quran_assets.dart';
 import 'package:asbahani/data/quran_navigation.dart';
+import 'package:asbahani/data/reader_preferences.dart';
 import 'package:asbahani/screens/quran_menu_tab.dart';
+import 'package:asbahani/screens/quran_tabs.dart';
+import 'package:asbahani/widgets/quran_page_image.dart';
+import 'package:asbahani/widgets/reader_chrome.dart';
 
 class QuranPage extends StatefulWidget {
   const QuranPage({super.key});
@@ -81,8 +83,7 @@ class _QuranPageState extends State<QuranPage> {
 
   // Load Quran JSON data from assets
   Future<void> _loadQuranData() async {
-    final String response = await rootBundle.loadString('assets/quran.json');
-    final List<dynamic> data = await jsonDecode(response);
+    final data = await QuranAssets.ayahs();
     if (!mounted) return;
     setState(() {
       quran = data;
@@ -91,56 +92,29 @@ class _QuranPageState extends State<QuranPage> {
   }
 
   Future<void> _loadQuranChapters() async {
-    final String response = await rootBundle.loadString('assets/chapters.json');
-    final List<dynamic> rawData = await jsonDecode(response);
+    final data = await QuranAssets.chapters();
     if (!mounted) return;
     setState(() {
-      chapters = rawData.toList();
+      chapters = data;
     });
   }
 
   Future<void> _loadQuranPagesIndex() async {
-    final String response =
-        await rootBundle.loadString('assets/quran-pages-index.json');
-    final Map<String, dynamic> data = await jsonDecode(response);
+    final data = await QuranAssets.pagesIndex();
     if (!mounted) return;
     setState(() {
-      quranPagesIndex = data['pages'] as List;
+      quranPagesIndex = data;
     });
   }
 
   Future<void> _loadBookmarks() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    bookmarks =
-        prefs.getStringList('bookmarks')?.map((e) => int.parse(e)).toList() ??
-            [];
-    ayahBookmarks = prefs.getStringList('ayahBookmarks') ?? [];
+    bookmarks = await ReaderPreferences.bookmarks();
+    ayahBookmarks = await ReaderPreferences.ayahBookmarks();
     if (mounted) setState(() {});
   }
 
-  Future<int> _getLastOpenedPage() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getInt('lastOpenedPage') ?? 1; // Default to page 1
-  }
-
-  Future<void> _saveLastOpenedPage(int pageNumber) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('lastOpenedPage', pageNumber);
-  }
-
-  Future<void> _saveLastTabPanelIndex(int tabIndex) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('lastTabPanelIndex', tabIndex);
-  }
-
-  Future<int> _getLastTabPanelIndex() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getInt('lastTabPanelIndex') ?? 0;
-  }
-
   Future<void> _saveActiveWayIndex(int newActiveWayIndex) async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setInt('activeWayIndex', newActiveWayIndex);
+    await ReaderPreferences.setActiveWayIndex(newActiveWayIndex);
 
     if (!mounted) return;
     setState(() {
@@ -150,21 +124,6 @@ class _QuranPageState extends State<QuranPage> {
         ? _pageController.page?.round() ?? 0
         : 0;
     _prefetchNeighbors(current + 1);
-  }
-
-  Future<int> _getActiveWayIndex() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getInt('activeWayIndex') ?? 1; // Default to asbahani
-  }
-
-  Future<bool> _getFocusHintSeen() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('focusHintSeen') ?? false;
-  }
-
-  Future<void> _saveFocusHintSeen() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('focusHintSeen', true);
   }
 
   Future<void> _setKeepAwake(bool enabled) async {
@@ -181,16 +140,10 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  Future<void> _saveBookmarks() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-        'bookmarks', bookmarks.map((e) => e.toString()).toList());
-  }
+  Future<void> _saveBookmarks() => ReaderPreferences.setBookmarks(bookmarks);
 
-  Future<void> _saveAyahBookmarks() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('ayahBookmarks', ayahBookmarks);
-  }
+  Future<void> _saveAyahBookmarks() =>
+      ReaderPreferences.setAyahBookmarks(ayahBookmarks);
 
   void _showMessage(String message) {
     if (!mounted) return;
@@ -312,7 +265,7 @@ class _QuranPageState extends State<QuranPage> {
     });
   }
 
-  (int, int)? _highlightFor(int page) {
+  AyahHighlight? _highlightFor(int page) {
     if (_highlightAyahPage != page ||
         _highlightAyahKey == null ||
         _highlightGeometry == null ||
@@ -320,7 +273,11 @@ class _QuranPageState extends State<QuranPage> {
       return null;
     }
     final parts = _highlightAyahKey!.split(':');
-    return (int.parse(parts[0]), int.parse(parts[1]));
+    return AyahHighlight(
+      geometry: _highlightGeometry!,
+      surah: int.parse(parts[0]),
+      ayah: int.parse(parts[1]),
+    );
   }
 
   String _chapterName(int surah) {
@@ -334,25 +291,10 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  int? _pageOfAyah(int surah, int ayah) {
-    for (int i = 0; i < quranPagesIndex.length; i++) {
-      final segments = quranPagesIndex[i] as List;
-      for (final seg in segments) {
-        final s = (seg as List)[0] as int;
-        final start = seg[1] as int;
-        final end = seg[2] as int;
-        if (s == surah && ayah >= start && ayah <= end) {
-          return i + 1;
-        }
-      }
-    }
-    for (final item in quran) {
-      if (item['sura_no'] == surah && item['aya_no'] == ayah) {
-        return item['page'];
-      }
-    }
-    return null;
-  }
+  int? _pageOfAyah(int surah, int ayah) => QuranLocator(
+        pagesIndex: quranPagesIndex,
+        ayahs: quran,
+      ).pageOfAyah(surah, ayah);
 
   Future<AyahPageGeometry?> _ayahGeometryFor(int page) async {
     final cached = _ayahGeometryCache[page];
@@ -415,9 +357,9 @@ class _QuranPageState extends State<QuranPage> {
 
     // Load the last opened page after the first frame
     WidgetsBinding.instance.addPostFrameCallback((_) async {
-      int lastOpenedPage = await _getLastOpenedPage();
-      activeWayIndex = await _getActiveWayIndex();
-      _focusHintSeen = await _getFocusHintSeen();
+      int lastOpenedPage = await ReaderPreferences.lastOpenedPage();
+      activeWayIndex = await ReaderPreferences.activeWayIndex();
+      _focusHintSeen = await ReaderPreferences.focusHintSeen();
       _keepAwake = await AppPreferences.keepAwake();
       if (!mounted) return;
 
@@ -442,130 +384,6 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  Widget _vectorPicture(
-    String assetPath, {
-    double? width,
-    double? height,
-    BoxFit fit = BoxFit.fill,
-  }) {
-    return createCompatVectorGraphic(
-      loader: AssetBytesLoader(assetPath),
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (_, __, ___) => _pageLoadErrorPlaceholder(),
-    );
-  }
-
-  Widget _pageLoadErrorPlaceholder() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(Icons.broken_image, size: 48, color: Colors.grey),
-          SizedBox(height: 8),
-          Text(
-            'فشل تحميل الصفحة',
-            style: TextStyle(color: Colors.grey, fontFamily: 'amiri'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _pageImageWidget(BuildContext context, int page) {
-    var asbahaniPagePath = 'assets/quran_pages/$page.png';
-    var azrakPagePath = 'assets/azrak/$page.svg.vec';
-
-    var isAsbahaniWayChoosen = activeWayIndex == 1;
-    bool isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
-
-    return isLandscape
-        ? LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                child: SizedBox(
-                  width: constraints.maxWidth,
-                  child: _imageWidget(
-                    isAsbahaniWayChoosen ? asbahaniPagePath : azrakPagePath,
-                    context,
-                    page,
-                  ),
-                ),
-              );
-            },
-          )
-        : _imageWidget(
-            isAsbahaniWayChoosen ? asbahaniPagePath : azrakPagePath,
-            context,
-            page,
-          );
-  }
-
-  Widget _imageWidget(String assetPath, BuildContext ctx, int page) {
-    final svg = assetPath.endsWith('.svg.vec');
-
-    return RepaintBoundary(
-      child: svg
-          ? LayoutBuilder(
-              builder: (context, constraints) {
-                Widget svgWidget;
-                if (constraints.hasBoundedWidth &&
-                    constraints.hasBoundedHeight) {
-                  svgWidget = SizedBox(
-                    width: constraints.maxWidth,
-                    height: constraints.maxHeight,
-                    child: _vectorPicture(assetPath),
-                  );
-                } else if (constraints.hasBoundedWidth) {
-                  svgWidget = _vectorPicture(
-                    assetPath,
-                    width: constraints.maxWidth,
-                  );
-                } else {
-                  svgWidget = _vectorPicture(assetPath);
-                }
-                final highlight = _highlightFor(page);
-                final gestureWidget = GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onLongPressStart: (details) {
-                    final effectiveSize = context.size ??
-                        Size(constraints.maxWidth, constraints.maxHeight);
-                    _handleAyahLongPress(
-                        page, details.localPosition, effectiveSize);
-                  },
-                  child: svgWidget,
-                );
-                return Stack(
-                  children: [
-                    gestureWidget,
-                    if (highlight != null)
-                      Positioned.fill(
-                        child: IgnorePointer(
-                          child: CustomPaint(
-                            painter: AyahHighlightPainter(
-                              geometry: _highlightGeometry!,
-                              surah: highlight.$1,
-                              ayah: highlight.$2,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            )
-          : Image.asset(
-              assetPath,
-              fit: BoxFit.fill,
-              gaplessPlayback: true,
-              errorBuilder: (context, error, stackTrace) =>
-                  _pageLoadErrorPlaceholder(),
-            ),
-    );
-  }
-
   String _quranHeaderSurahName(int page) {
     if (quranPagesIndex.length < page || chapters.isEmpty) {
       return '';
@@ -582,65 +400,27 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  Widget _headerRow(index) {
-    var surahName = _quranHeaderSurahName(index + 1);
-    var hizb = _getHizbText(index + 1);
-    return Padding(
-        padding: const EdgeInsets.all(1.0),
-        child:
-            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          GestureDetector(
-            onTap: () => _showMenu(
-              context,
-              initialTabIndex: 0,
-              initialMenuSection: QuranMenuSection.hizb,
-            ),
-            child: DefaultTextStyle(
-              style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.black,
-                  fontFamily: 'amiri',
-                  fontWeight: FontWeight.bold),
-              child: Text(hizb),
-            ),
-          ),
-          GestureDetector(
-            onTap: () => _showMenu(
-              context,
-              initialTabIndex: 0,
-              initialMenuSection: QuranMenuSection.surah,
-            ),
-            child: DefaultTextStyle(
-              style: const TextStyle(
-                  fontSize: 12,
-                  color: Colors.black,
-                  fontFamily: 'amiri',
-                  fontWeight: FontWeight.bold),
-              child: Text(surahName),
-            ),
-          )
-        ]));
+  Widget _headerRow(int index) {
+    return ReaderHeader(
+      surahName: _quranHeaderSurahName(index + 1),
+      hizb: _getHizbText(index + 1),
+      onHizbTap: () => _showMenu(
+        context,
+        initialTabIndex: 0,
+        initialMenuSection: QuranMenuSection.hizb,
+      ),
+      onSurahTap: () => _showMenu(
+        context,
+        initialTabIndex: 0,
+        initialMenuSection: QuranMenuSection.surah,
+      ),
+    );
   }
 
-  Widget _footerRow(index) {
-    return GestureDetector(
+  Widget _footerRow(int index) {
+    return ReaderFooter(
+      page: index + 1,
       onTap: () => _showQuickGoToPageDialog(context),
-      child: Padding(
-        padding: const EdgeInsets.all(1.0),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            DefaultTextStyle(
-              style: const TextStyle(
-                fontSize: 12,
-                color: Colors.black,
-                fontWeight: FontWeight.bold,
-              ),
-              child: Text('${index + 1}'),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -659,7 +439,7 @@ class _QuranPageState extends State<QuranPage> {
 
     if (_showFocusHint) {
       _focusHintSeen = true;
-      _saveFocusHintSeen();
+      ReaderPreferences.setFocusHintSeen();
       _focusHintTimer = Timer(const Duration(seconds: 3), () {
         if (mounted) setState(() => _showFocusHint = false);
       });
@@ -669,76 +449,28 @@ class _QuranPageState extends State<QuranPage> {
     });
   }
 
-  /// Fades the chrome and animates its height to zero; the focus gesture strips
-  /// live outside this so they still work while the chrome is gone.
-  Widget _animatedChrome({required Widget child}) {
-    return AnimatedOpacity(
-      opacity: _focusMode ? 0 : 1,
-      duration: const Duration(milliseconds: 180),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOut,
-        child: _focusMode ? const SizedBox.shrink() : child,
-      ),
-    );
-  }
+  Widget _animatedChrome({required Widget child}) =>
+      AnimatedChrome(hidden: _focusMode, child: child);
 
-  /// [exits] is true for the top strip (swipe down to leave focus) and false
-  /// for the bottom strip (swipe up to enter it).
-  Widget _focusEdgeStrip({required bool exits}) {
-    return Positioned(
-      top: exits ? 0 : null,
-      bottom: exits ? null : 0,
-      left: 0,
-      right: 0,
-      height: 48,
-      child: Semantics(
-        label: exits
-            ? 'اسحب للأسفل للخروج من وضع التركيز'
-            : 'اسحب للأعلى لوضع التركيز',
-        child: GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onVerticalDragStart: (_) => _focusDragDistance = 0,
-          onVerticalDragUpdate: (details) {
-            _focusDragDistance += details.delta.dy;
-          },
-          onVerticalDragEnd: (_) {
-            if (exits && _focusDragDistance > 40) {
-              _setFocusMode(false);
-            } else if (!exits && _focusDragDistance < -40) {
-              _setFocusMode(true);
-            }
-            _focusDragDistance = 0;
-          },
-        ),
-      ),
-    );
-  }
+  Widget _focusEdgeStrip({required bool exits}) => FocusEdgeStrip(
+        exits: exits,
+        onDragStart: (_) => _focusDragDistance = 0,
+        onDragUpdate: (dy) => _focusDragDistance += dy,
+        onDragEnd: (stripExits) {
+          if (stripExits && _focusDragDistance > 40) {
+            _setFocusMode(false);
+          } else if (!stripExits && _focusDragDistance < -40) {
+            _setFocusMode(true);
+          }
+          _focusDragDistance = 0;
+        },
+      );
 
-  Widget _focusExitPill() {
-    return Positioned(
-      top: MediaQuery.of(context).padding.top + 12,
-      right: 12,
-      child: GestureDetector(
+  Widget _focusExitPill() => FocusExitPill(
+        showHint: _showFocusHint,
+        topPadding: MediaQuery.of(context).padding.top,
         onTap: () => _setFocusMode(false),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0x99000000),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Text(
-            _showFocusHint ? 'اسحب من الأعلى للخروج' : 'خروج من التركيز',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontFamily: 'amiri',
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -747,7 +479,7 @@ class _QuranPageState extends State<QuranPage> {
         PageView.builder(
           controller: _pageController,
       onPageChanged: (index) {
-        _saveLastOpenedPage(index + 1);
+        ReaderPreferences.setLastOpenedPage(index + 1);
         _prefetchNeighbors(index + 1);
         if (_highlightAyahPage != null && _highlightAyahPage != index + 1) {
           _clearAyahHighlight();
@@ -787,7 +519,13 @@ class _QuranPageState extends State<QuranPage> {
                       child: GestureDetector(
                         onTap: () => _showMenu(context),
                         behavior: HitTestBehavior.opaque,
-                        child: _pageImageWidget(context, index + 1),
+                        child: QuranPageImage(
+                          page: index + 1,
+                          azrak: activeWayIndex != 1,
+                          highlight: _highlightFor(index + 1),
+                          onAyahLongPress: (position, size) =>
+                              _handleAyahLongPress(index + 1, position, size),
+                        ),
                       ),
                     ),
                     _animatedChrome(child: _footerRow(index)),
@@ -820,7 +558,7 @@ class _QuranPageState extends State<QuranPage> {
     int? initialTabIndex,
     QuranMenuSection initialMenuSection = QuranMenuSection.all,
   }) async {
-    int tabIndex = initialTabIndex ?? await _getLastTabPanelIndex();
+    int tabIndex = initialTabIndex ?? await ReaderPreferences.lastTabPanelIndex();
     // The old juzz/hizb tab (index 4) was merged into the surah tab.
     if (tabIndex >= 4) {
       tabIndex = 0;
@@ -842,7 +580,7 @@ class _QuranPageState extends State<QuranPage> {
 
                 tabController.addListener(() {
                   if (!tabController.indexIsChanging) {
-                    _saveLastTabPanelIndex(tabController.index);
+                    ReaderPreferences.setLastTabPanelIndex(tabController.index);
                   }
                 });
 
@@ -866,9 +604,40 @@ class _QuranPageState extends State<QuranPage> {
                             chapters: chapters,
                             initialSection: initialMenuSection,
                           ),
-                          _searchTab(context),
-                          _bookmarksTab(context),
-                          _waysTab(context),
+                          SearchTab(
+                            controller: searchController,
+                            results: searchResults,
+                            onQueryChanged: _performSearch,
+                            onResultSelected: (ayah) {
+                              if (!_pageController.hasClients) return false;
+                              final page = ayah["page"] as int;
+                              final surah = ayah["sura_no"] as int;
+                              final ayahNo = ayah["aya_no"] as int;
+                              _pageController.jumpToPage(page - 1);
+                              _highlightSearchResult(page, surah, ayahNo);
+                              return true;
+                            },
+                          ),
+                          BookmarksTab(
+                            version: _bookmarksVersion,
+                            pages: bookmarks,
+                            ayahs: ayahBookmarks,
+                            onExport: _exportBookmarks,
+                            onImport: _importBookmarks,
+                            onPageSelected: (page) =>
+                                _pageController.jumpToPage(page - 1),
+                            onAyahSelected: (page, surah, ayah) =>
+                                _jumpToAyah(page, surah, ayah),
+                            pageOfAyah: _pageOfAyah,
+                            chapterName: _chapterName,
+                          ),
+                          WaysTab(
+                            ways: ways,
+                            keepAwake: _keepAwake,
+                            onKeepAwakeChanged: _setKeepAwake,
+                            onWaySelected: (index) =>
+                                _saveActiveWayIndex(index),
+                          ),
                         ],
                       ),
                     ),
@@ -904,36 +673,6 @@ class _QuranPageState extends State<QuranPage> {
     });
   }
 
-  Widget _waysTab(BuildContext context) {
-    return Column(
-      children: [
-        SwitchListTile(
-          value: _keepAwake,
-          secondary: const Icon(Icons.screen_lock_portrait),
-          title: const Text('إبقاء الشاشة مضيئة'),
-          onChanged: _setKeepAwake,
-        ),
-        const Divider(height: 1),
-        Expanded(
-          child: ListView.builder(
-            itemCount: ways.length,
-            itemBuilder: (context, index) {
-              final way = ways[index];
-
-              return ListTile(
-                title: Text('$way'),
-                onTap: () {
-                  Navigator.pop(context);
-                  _saveActiveWayIndex(index);
-                },
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
   Future<void> _jumpToAyah(int page, int surah, int ayah) async {
     if (_pageController.hasClients) {
       _pageController.jumpToPage(page - 1);
@@ -949,185 +688,6 @@ class _QuranPageState extends State<QuranPage> {
     final geometry = await _ayahGeometryFor(page);
     if (!mounted || geometry == null) return;
     _setAyahHighlight(page, surah, ayah, geometry);
-  }
-
-  Widget _bookmarksTab(BuildContext context) {
-    return ValueListenableBuilder<int>(
-      valueListenable: _bookmarksVersion,
-      builder: (context, _, __) => _buildBookmarksTabContent(context),
-    );
-  }
-
-  Widget _buildBookmarksTabContent(BuildContext context) {
-    final sortedBookmarks = List<int>.from(bookmarks)..sort();
-    final sortedAyahBookmarks = List<String>.from(ayahBookmarks)..sort((a, b) {
-        final aParts = a.split(':').map(int.parse).toList();
-        final bParts = b.split(':').map(int.parse).toList();
-        return aParts[0] != bParts[0]
-            ? aParts[0] - bParts[0]
-            : aParts[1] - bParts[1];
-      });
-
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _exportBookmarks,
-                  icon: const Icon(Icons.ios_share, size: 18),
-                  label: const Text('تصدير'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: _importBookmarks,
-                  icon: const Icon(Icons.file_upload, size: 18),
-                  label: const Text('استيراد'),
-                ),
-              ),
-            ],
-          ),
-        ),
-        Expanded(
-          child: sortedBookmarks.isEmpty && sortedAyahBookmarks.isEmpty
-              ? const Center(child: Text('لا توجد محفوظات بعد'))
-              : ListView(
-                  children: [
-                    if (sortedBookmarks.isNotEmpty) ...[
-                      _bookmarkSectionHeader('الصفحات المحفوظة'),
-                      ...sortedBookmarks.map((page) {
-                        return ListTile(
-                          title: Text('الصفحة $page'),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _pageController.jumpToPage(page - 1);
-                          },
-                        );
-                      }),
-                    ],
-                    if (sortedAyahBookmarks.isNotEmpty) ...[
-                      _bookmarkSectionHeader('الآيات المحفوظة'),
-                      ...sortedAyahBookmarks.map((key) {
-                        final parts = key.split(':');
-                        final surah = int.parse(parts[0]);
-                        final ayah = int.parse(parts[1]);
-                        final page = _pageOfAyah(surah, ayah);
-                        return ListTile(
-                          leading: const Icon(Icons.bookmark, size: 20),
-                          title: Text('الآية $ayah - ${_chapterName(surah)}'),
-                          subtitle: page != null ? Text('صفحة $page') : null,
-                          onTap: () {
-                            Navigator.pop(context);
-                            if (page != null) {
-                              _jumpToAyah(page, surah, ayah);
-                            }
-                          },
-                        );
-                      }),
-                    ],
-                  ],
-                ),
-        ),
-      ],
-    );
-  }
-
-  Widget _bookmarkSectionHeader(String title) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-      child: Text(
-        title,
-        style: const TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.bold,
-          color: Colors.black54,
-          fontFamily: 'amiri',
-        ),
-      ),
-    );
-  }
-
-  Widget _searchTab(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(8.0),
-      child: Column(
-        children: [
-          TextField(
-            controller: searchController,
-            decoration: const InputDecoration(
-              hintText: 'ابحث ...',
-              border: OutlineInputBorder(),
-            ),
-            onChanged: (String query) {
-              _performSearch(query);
-            },
-          ),
-          Expanded(
-            child: _searchResultsWidget(),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _searchResultsWidget() {
-    if (searchResults.isEmpty) {
-      return const Center(child: Text('لم يتم العثور على نتائج'));
-    }
-    return ListView.builder(
-      itemCount: searchResults.length,
-      itemBuilder: (context, index) {
-        final ayah = searchResults[index];
-        return Column(
-          children: [
-            ListTile(
-              title: Text(ayah["aya_text_emlaey"].replaceAll('\n', ' '),
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Colors.black,
-                  )),
-              subtitle: Text(
-                  '${ayah["sura_name_ar"]} / ص  ${ayah["page"]} / آية ${ayah["aya_no"]}',
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Colors.black,
-                  )),
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              onTap: () {
-                final ayahPage = ayah["page"];
-                final surahNo = ayah["sura_no"];
-                final surahName = ayah["sura_name_ar"];
-                final ayahNo = ayah["aya_no"];
-                Navigator.of(context).pop();
-                if (_pageController.hasClients) {
-                  _pageController.jumpToPage(ayahPage - 1);
-                  _highlightSearchResult(ayahPage, surahNo, ayahNo);
-                  Future.delayed(const Duration(milliseconds: 500), () {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('$surahName - آية $ayahNo'),
-                          duration: const Duration(seconds: 2),
-                          behavior: SnackBarBehavior.floating,
-                        ),
-                      );
-                    }
-                  });
-                }
-              },
-            ),
-            const Divider(
-              color: Colors.grey,
-              thickness: 1,
-            ),
-          ],
-        );
-      },
-    );
   }
 
   void _showQuickGoToPageDialog(BuildContext context) {

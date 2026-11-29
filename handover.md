@@ -7,13 +7,14 @@ starts or finishes.
 
 - Branch: `svg-pages`
 - Latest tag: `v1.14.0-beta` (`fb17410`)
+- Latest code: refactor + README cleanup included here; tagged `v1.15.0-beta` (CI pending)
 - Latest release APKs (`v1.14.0-beta`, all upload-key signed):
   - `app-release.apk` (universal): **332.5 MB / 317.1 MiB**
   - `app-arm64-v8a-release.apk`: **299.5 MB / 285.6 MiB** (saves 33.0 MB)
   - `app-armeabi-v7a-release.apk`: **297.0 MB / 283.2 MiB** (saves 35.6 MB)
   - `app-x86_64-release.apk`: **301.0 MB / 287.0 MiB** (saves 31.6 MB)
 - `flutter analyze`: clean
-- `flutter test`: 30/30 passing
+- `flutter test`: 39/39 passing
 
 The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
 compiled Warsh `.svg.vec` pages. The ayah hit layer comes from vendored
@@ -109,18 +110,26 @@ current visually exact build.
   pages, so wiring them into the current highlight overlay would misalign;
   needs a product decision on whether to render surah-specific page variants.
 
-### 6. Maintainability — `[open]`
+### 6. Maintainability — `[done]` (refactor/README part)
 
-- `lib/screens/quran_page.dart` is ~1190 lines; split data loading, preferences,
-  navigation and gestures into separate files.
-- Derive 604 from `quranPages` or a manifest instead of hardcoding.
+- `[done]` `lib/screens/quran_page.dart` went from ~1187 to **747 lines**. Extracted
+  `lib/data/reader_preferences.dart`, `lib/data/quran_assets.dart`,
+  `lib/screens/quran_tabs.dart`, `lib/widgets/quran_page_image.dart` and
+  `lib/widgets/reader_chrome.dart`; preference keys/defaults, bookmark JSON,
+  page rendering, gesture handling and snackbar timing are unchanged. Added
+  `quran_assets_test.dart`, `reader_preferences_test.dart` and
+  `quran_tabs_test.dart`. `flutter analyze` clean, `flutter test` 39/39,
+  `flutter build web --release` succeeds, and before/after screenshots of the
+  home and menu are byte-identical (SHA-256 `43ae6bdd…d54` and `d502890c…825`,
+  including a fresh-port check).
+- `[done]` README now matches the app: two mushaf styles, four bottom-sheet
+  tabs, focus mode, ayah-only long-press bookmarks, current menu navigation,
+  split-APK release notes, real repo URLs and no reference to removed audio.
+- `[open]` Derive 604 from `quranPages` or a manifest instead of hardcoding.
 - `[partly done]` Add `mounted` guards and error states to async loaders: guards
   added to the data loaders, startup callback and way switch; error states still
   open.
-- README is partly stale: the `quran.db`, `arabic_font` and azrak PNG references
-  were fixed in point 2, but it still describes five menu tabs and audio
-  playback that no longer exists.
-- Raw SVG fixtures are 329 MB in the working tree; consider Git LFS or a
+- `[open]` Raw SVG fixtures are 329 MB in the working tree; consider Git LFS or a
   separate artifact repo.
 
 ## Change log
@@ -164,3 +173,10 @@ current visually exact build.
   tagged release. YAML and shell syntax validated locally; CI run
   `46259339301` succeeded and published four signed assets at `v1.14.0-beta`
   (universal 332.5 MB, arm64 299.5 MB, armeabi-v7a 297.0 MB, x86_64 301.0 MB).
+- 2026-11-29: Point 6 refactor/README part done, committed and tagged
+  `v1.15.0-beta` (CI pending): `quran_page.dart` 1187 → 747 lines with pref/data, page-rendering,
+  chrome and tab widgets extracted into five new files; README audio/five-tab
+  docs replaced with the current four-tab, ayah-bookmark, focus-mode and
+  split-APK behaviour. `flutter analyze` clean, `flutter test` 39/39, web
+  release build succeeds, and home/menu screenshots are byte-identical to the
+  pre-refactor baseline on two ports.
