@@ -60,10 +60,14 @@ jobs:
           printf 'storeFile=upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/key.properties
 
-      - name: Build APK
-        run: flutter build apk --release
+      # Universal APK stays as the safe default for sideloading; split APKs let
+      # each device download only its native libraries (~32 MB less on arm64).
+      - name: Build APKs
+        run: |
+          flutter build apk --release
+          flutter build apk --release --split-per-abi
 
-      - name: Upload Release APK
+      - name: Upload Release APKs
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -73,4 +77,9 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
           fi
-          gh release upload "$GITHUB_REF_NAME" build/app/outputs/flutter-apk/app-release.apk --clobber
+          for apk in build/app/outputs/flutter-apk/app-release.apk \
+                     build/app/outputs/flutter-apk/app-arm64-v8a-release.apk \
+                     build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk \
+                     build/app/outputs/flutter-apk/app-x86_64-release.apk; do
+            gh release upload "$GITHUB_REF_NAME" "$apk" --clobber
+          done
