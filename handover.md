@@ -6,9 +6,8 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.14.0-beta` (`fb17410`)
-- Latest code: refactor + README cleanup included here; tagged `v1.15.0-beta` (CI pending)
-- Latest release APKs (`v1.14.0-beta`, all upload-key signed):
+- Latest tag: `v1.15.0-beta` (`b8dee8f`; CI pending)
+- Latest shipped release APKs (`v1.14.0-beta`, all upload-key signed):
   - `app-release.apk` (universal): **332.5 MB / 317.1 MiB**
   - `app-arm64-v8a-release.apk`: **299.5 MB / 285.6 MiB** (saves 33.0 MB)
   - `app-armeabi-v7a-release.apk`: **297.0 MB / 283.2 MiB** (saves 35.6 MB)
