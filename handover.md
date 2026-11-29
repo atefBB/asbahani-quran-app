@@ -6,14 +6,15 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.15.0-beta` (`b8dee8f`; CI run `46264884443` succeeded)
-- Latest shipped release APKs (`v1.15.0-beta`, all upload-key signed; byte sizes
-  match `v1.14.0-beta`):
-  - `app-release.apk` (universal): **332,527,085 bytes / 332.5 MB**
-  - `app-arm64-v8a-release.apk`: **299,497,695 bytes / 299.5 MB**
-  - `app-armeabi-v7a-release.apk`: **296,975,935 bytes / 297.0 MB**
-  - `app-x86_64-release.apk`: **300,971,217 bytes / 301.0 MB**
-- Latest code: async error states included here; tagged `v1.16.0-beta` (CI pending)
+- Latest tag: `v1.16.0-beta` (`00e125e`; CI run `46267064384` succeeded)
+- Latest shipped release APKs (`v1.16.0-beta`, all upload-key signed):
+  - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
+  - `app-arm64-v8a-release.apk`: **299,563,375 bytes / 299.6 MB**
+  - `app-armeabi-v7a-release.apk`: **297,025,231 bytes / 297.0 MB**
+  - `app-x86_64-release.apk`: **301,036,897 bytes / 301.0 MB**
+- Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
+  the new error-state code; no asset changes.
+- Latest code: same as tag; this handover update is docs-only.
 - `flutter analyze`: clean
 - `flutter test`: 46/46 passing
 
@@ -189,8 +190,8 @@ current visually exact build.
   byte-identical to the pre-refactor baseline on two ports. CI run
   `46264884443` succeeded and published four signed APKs with byte sizes
   identical to `v1.14.0-beta`.
-- 2026-11-29: Async error states done, committed and tagged `v1.16.0-beta`
-  (CI pending): startup loading moved to `lib/data/reader_bootstrap.dart`, which keeps
+- 2026-11-29: Async error states done, committed and tagged `v1.16.0-beta`:
+  startup loading moved to `lib/data/reader_bootstrap.dart`, which keeps
   essential-asset and preference failures separate; `ReaderErrorOverlay` adds a
   retry action for fatal asset failures; `PersistenceErrorReporter` shows each
   failed save once and re-arms after success. Preference read failures now open
@@ -198,4 +199,6 @@ current visually exact build.
   `reader_bootstrap_test.dart`, `reader_chrome_test.dart` and
   `persistence_error_reporter_test.dart`; `flutter analyze` clean, `flutter
   test` 46/46, web release build succeeds. Visual screenshot check was skipped
-  because Browser MCP remained paused.
+  because Browser MCP remained paused. CI run `46267064384` succeeded and
+  published four signed APKs (universal 332.7 MB, arm64 299.6 MB,
+  armeabi-v7a 297.0 MB, x86_64 301.0 MB).
