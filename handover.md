@@ -6,11 +6,12 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.13.1-beta` (this commit) — the first release built with the
-  CI upload keystore.
-- Latest release APK: CI builds each pushed tag; the last size recorded here is
-  **332.3 MB / 317 MiB** (`v1.11.1-beta`), up ~0.47 MB from 331.8 MB at
-  `v1.10.0-beta` after adding `share_plus` + `file_picker`.
+- Latest tag: `v1.14.0-beta` (`fb17410`)
+- Latest release APKs (`v1.14.0-beta`, all upload-key signed):
+  - `app-release.apk` (universal): **332.5 MB / 317.1 MiB**
+  - `app-arm64-v8a-release.apk`: **299.5 MB / 285.6 MiB** (saves 33.0 MB)
+  - `app-armeabi-v7a-release.apk`: **297.0 MB / 283.2 MiB** (saves 35.6 MB)
+  - `app-x86_64-release.apk`: **301.0 MB / 287.0 MiB** (saves 31.6 MB)
 - `flutter analyze`: clean
 - `flutter test`: 30/30 passing
 
@@ -32,13 +33,16 @@ The menu change in `v1.9.9` added only ~0.36 MB.
 
 Status legend: `[done]`, `[in progress]`, `[open]`, `[declined]`.
 
-### 1. Split Android builds by ABI / publish AAB — `[open]`
+### 1. Split Android builds by ABI / publish AAB — `[done]`
 
-The universal APK carries native libraries for three ABIs (49.0 MB total):
-arm64-v8a 16.7 MB, armeabi-v7a 14.1 MB, x86_64 18.2 MB.
-`flutter build apk --split-per-abi` or an AAB would cut an arm64 download by
-roughly 32 MB with no visual risk. GitHub releases need separate split APKs;
-Play can use the AAB.
+The universal APK carried native libraries for three ABIs (49.0 MB total):
+arm64-v8a 16.7 MB, armeabi-v7a 14.1 MB, x86_64 18.2 MB. The release workflow
+now builds both `flutter build apk --release` (universal fallback) and
+`flutter build apk --release --split-per-abi`, and uploads all four APKs to
+each tagged release. Measured at `v1.14.0-beta`: arm64 saves 33.0 MB,
+armeabi-v7a 35.6 MB, x86_64 31.6 MB vs universal — no visual risk. Publishing
+an AAB for Play is still a separate, optional follow-up (GitHub releases need
+the split APKs).
 
 ### 2. Remove unused bundled assets — `[done]`
 
@@ -155,3 +159,8 @@ current visually exact build.
   secrets (debug key retained for local builds). `flutter analyze` clean,
   30/30 tests pass. Tagged/pushed `v1.13.1-beta` after the four CI signing
   secrets were configured.
+- 2026-11-29: Point 1 done — `.github/workflows/flutter-build-apk.yml` now builds
+  the universal APK plus `--split-per-abi` APKs and uploads all four to each
+  tagged release. YAML and shell syntax validated locally; CI run
+  `46259339301` succeeded and published four signed assets at `v1.14.0-beta`
+  (universal 332.5 MB, arm64 299.5 MB, armeabi-v7a 297.0 MB, x86_64 301.0 MB).
