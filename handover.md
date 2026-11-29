@@ -91,6 +91,10 @@ current visually exact build.
   `VectorGraphicsCodec`, asserting a complete decode, a non-zero viewBox, paths
   and draw commands. `vector_graphics_codec` is pinned as a dev dependency to
   match the transitive version used by `vector_graphics`.
+- `[open]` The `v1.16.0-beta` CI run warned that Node 20 actions are deprecated
+  and forced to Node 24 (`actions/checkout@v4`, `actions/setup-java@v4`), and
+  that `setup-java@v4` will receive no further updates. Non-blocking; migrate
+  to supported major versions when convenient.
 
 ### 5. Runtime/UX — `[in progress]`
 
@@ -202,3 +206,5 @@ current visually exact build.
   because Browser MCP remained paused. CI run `46267064384` succeeded and
   published four signed APKs (universal 332.7 MB, arm64 299.6 MB,
   armeabi-v7a 297.0 MB, x86_64 301.0 MB).
+- 2026-11-29: Added the non-blocking CI Node 20 / `setup-java@v4` deprecation
+  warnings to the backlog.
