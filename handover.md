@@ -13,13 +13,13 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **299,563,375 bytes / 299.6 MB**
   - `app-armeabi-v7a-release.apk`: **297,025,231 bytes / 297.0 MB**
   - `app-x86_64-release.apk`: **301,036,897 bytes / 301.0 MB**
-- Latest code: same as tag; this handover update is docs-only.
+- Latest code: derived page count included here; tagged `v1.18.0-beta` (CI pending)
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
   the new error-state code; no asset changes.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 46/46 passing
+- `flutter test`: 47/47 passing
 
 The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
 compiled Warsh `.svg.vec` pages. The ayah hit layer comes from vendored
@@ -140,7 +140,15 @@ current visually exact build.
 - `[done]` README now matches the app: two mushaf styles, four bottom-sheet
   tabs, focus mode, ayah-only long-press bookmarks, current menu navigation,
   split-APK release notes, real repo URLs and no reference to removed audio.
-- `[open]` Derive 604 from `quranPages` or a manifest instead of hardcoding.
+- `[done]` Page count is derived from the loaded page index: `ReaderSnapshot.pageCount`
+  is `pagesIndex.length`, and `QuranPage.totalPagesNumber` plus
+  `PagePrefetchController.totalPages` are filled from it during bootstrap. No
+  literal `604` remains in `lib/`. `test/helpers/page_manifest.dart` reads the
+  declared `pageCount` from `quran-pages-index.json`, and
+  `test/page_count_test.dart` checks it matches `pages.length` and that every
+  page has both PNG and compiled-vector assets; the asset and hit-layer tests
+  now use that value instead of a literal. `flutter analyze` clean,
+  `flutter test` 47/47, web release build succeeds with a clean console.
 - `[done]` Async error states: `ReaderBootstrap` captures asset and preference
   load failures separately; a blocking `ReaderErrorOverlay` with retry appears
   only when essential data fails, while preference failures fall back to
@@ -228,3 +236,12 @@ current visually exact build.
   workflow and published four signed APKs byte-identical to `v1.16.0-beta`
   (universal 332.7 MB, arm64 299.6 MB, armeabi-v7a 297.0 MB, x86_64 301.0 MB);
   the Node 20 and `setup-java@v4` warnings are gone.
+- 2026-11-30: Derived page count done, committed and tagged `v1.18.0-beta`
+  (CI pending): removed the literal `604` from `lib/`; the reader and prefetch
+  controller now take their bound from the loaded page index. Restoring the
+  last page waits for the rebuilt `PageView` before jumping. Added a manifest
+  helper, a page-asset consistency test, and switched the full-asset tests to
+  the declared count. `flutter analyze` clean, `flutter test` 47/47, web release
+  build succeeds with no console errors. The web server log confirms pages 1
+  and 2 load; the screenshot hash did not match the older baseline because the
+  capture conditions differ, so no byte-identical visual claim is made.

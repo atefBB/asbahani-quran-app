@@ -38,6 +38,7 @@ void main() {
     expect(snapshot.ayahs, hasLength(1));
     expect(snapshot.chapters, hasLength(1));
     expect(snapshot.pagesIndex, hasLength(1));
+    expect(snapshot.pageCount, 1);
     expect(snapshot.preferences.lastOpenedPage, 42);
     expect(snapshot.preferences.bookmarks, [7]);
   });

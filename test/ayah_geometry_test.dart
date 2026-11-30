@@ -4,11 +4,14 @@ import 'dart:ui' show Size;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:asbahani/data/ayah_geometry.dart';
 
+import 'helpers/page_manifest.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  final pageCount = quranPageCount();
 
   test('parses real azrak page geometry and hit-tests', () async {
-    for (final page in [1, 2, 10, 100, 300, 604]) {
+    for (final page in [1, 2, 10, 100, 300, pageCount]) {
       final g = await AyahPageGeometry.load(page);
       expect(g.ayahs, isNotEmpty, reason: 'page $page should have ayahs');
       expect(g.viewBox.width, greaterThan(0));
@@ -26,7 +29,7 @@ void main() {
     // The hit layer comes from `assets/warsh_json`; the raw SVGs are kept as
     // test fixtures while the app bundles only their compiled .svg.vec files.
     // Their polygons must still agree.
-    for (final page in [1, 2, 3, 15, 106, 300, 604]) {
+    for (final page in [1, 2, 3, 15, 106, 300, pageCount]) {
       final fromJson = await AyahPageGeometry.load(page);
       final svg = await File('test/fixtures/azrak/$page.svg').readAsString();
       final fromSvg = AyahPageGeometry.parse(svg);
@@ -48,7 +51,8 @@ void main() {
   });
 
   test('all compiled azrak display assets are present', () {
-    for (var page = 1; page <= 604; page++) {
+    final pageCount = quranPageCount();
+    for (var page = 1; page <= pageCount; page++) {
       final asset = File('assets/azrak/$page.svg.vec');
       expect(asset.existsSync(), isTrue,
           reason: 'missing compiled display asset for page $page');

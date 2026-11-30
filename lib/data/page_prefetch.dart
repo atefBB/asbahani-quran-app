@@ -12,9 +12,11 @@ import 'package:vector_graphics/vector_graphics_compat.dart';
 ///
 /// Page changes only notify listeners here; they never rebuild QuranPage.
 class PagePrefetchController {
-  PagePrefetchController({this.totalPages = 604});
+  PagePrefetchController({required this.totalPages});
 
-  final int totalPages;
+  /// Supplied by the loaded page index; it starts at zero before bootstrap and
+  /// is updated as soon as the manifest arrives.
+  int totalPages;
   final ValueNotifier<({int page, bool azrak})> _target =
       ValueNotifier((page: 0, azrak: false));
 

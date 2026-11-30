@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_graphics_codec/vector_graphics_codec.dart';
 
+import 'helpers/page_manifest.dart';
+
 /// Collects just enough codec output to prove a compiled page is drawable.
 /// The codec owns the binary format, so a successful decode here means the
 /// app's `AssetBytesLoader` path will find real paths and a real viewBox.
@@ -172,11 +174,11 @@ class _DecodeStats extends VectorGraphicsCodecListener {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('all 604 compiled azrak pages decode with the vector graphics codec',
-      () {
+  test('all compiled azrak pages decode with the vector graphics codec', () {
     const codec = VectorGraphicsCodec();
+    final pageCount = quranPageCount();
 
-    for (var page = 1; page <= 604; page++) {
+    for (var page = 1; page <= pageCount; page++) {
       final file = File('assets/azrak/$page.svg.vec');
       expect(file.existsSync(), isTrue,
           reason: 'missing compiled display asset for page $page');

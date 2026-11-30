@@ -50,6 +50,9 @@ class ReaderSnapshot {
   final Object? preferencesError;
 
   bool get hasEssentialData => essentialError == null;
+
+  /// The reader's page count comes from the loaded page index, never a literal.
+  int get pageCount => pagesIndex.length;
 }
 
 Future<ReaderPrefs> _loadPreferences() async {

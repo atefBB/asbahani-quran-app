@@ -45,7 +45,9 @@ class _QuranPageState extends State<QuranPage> {
     initialization();
   }
 
-  int totalPagesNumber = 604;
+  // Filled from the page index during bootstrap; the first frame sits behind
+  // the splash screen, so no literal page count is needed here.
+  int totalPagesNumber = 0;
   List<dynamic> quran = [];
   List chapters = [];
   List quranPagesIndex = [];
@@ -56,7 +58,8 @@ class _QuranPageState extends State<QuranPage> {
   // not rebuild the open bookmarks tab after an import.
   final ValueNotifier<int> _bookmarksVersion = ValueNotifier<int>(0);
   final Map<int, AyahPageGeometry> _ayahGeometryCache = {};
-  final PagePrefetchController _pagePrefetch = PagePrefetchController();
+  final PagePrefetchController _pagePrefetch =
+      PagePrefetchController(totalPages: 0);
   AyahSearchIndex? _ayahSearchIndex;
   bool _keepAwake = true;
   int? _highlightAyahPage;
@@ -111,6 +114,7 @@ class _QuranPageState extends State<QuranPage> {
             ? (_pageController.page?.round() ?? 0) + 1
             : 1);
 
+    final pageCount = snapshot.hasEssentialData ? snapshot.pageCount : 0;
     setState(() {
       if (snapshot.hasEssentialData) {
         quran = snapshot.ayahs;
@@ -121,6 +125,8 @@ class _QuranPageState extends State<QuranPage> {
       } else {
         _loadError = 'تعذّر تحميل بيانات المصحف';
       }
+      totalPagesNumber = pageCount;
+      _pagePrefetch.totalPages = pageCount;
       bookmarks = prefs.bookmarks;
       ayahBookmarks = prefs.ayahBookmarks;
       activeWayIndex = prefs.activeWayIndex;
@@ -130,9 +136,14 @@ class _QuranPageState extends State<QuranPage> {
     });
 
     if (jumpToPage && snapshot.hasEssentialData) {
-      _pageController.jumpToPage(prefs.lastOpenedPage - 1);
+      final page = prefs.lastOpenedPage.clamp(1, pageCount).toInt();
+      // Wait for the rebuild with the derived itemCount before jumping; with
+      // an empty PageView the controller would clamp the target to page 1.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pageController.jumpToPage(page - 1);
+      });
     }
-    _prefetchNeighbors(currentPage);
+    if (snapshot.hasEssentialData) _prefetchNeighbors(currentPage);
   }
 
   Future<void> _retryBootstrap() async {
