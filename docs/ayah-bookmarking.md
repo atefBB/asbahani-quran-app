@@ -6,11 +6,15 @@ bottom sheet menu.
 
 ## Where the hit layer comes from
 
-The raw azrak sources in `test/fixtures/azrak/*.svg` are full vector renderings
-of the Warsh/KFQC mushaf page. Transparent `<path class="ayahPolygon" ...>`
-elements at the start of each SVG define the clickable area of every ayah; the
-glyphs are rendered on top of them. The app bundles compiled
-`assets/azrak/*.svg.vec` files generated from those sources.
+The raw azrak sources are full vector renderings of the Warsh/KFQC mushaf page.
+Transparent `<path class="ayahPolygon" ...>` elements at the start of each SVG
+define the clickable area of every ayah; the glyphs are rendered on top of them.
+The app bundles compiled `assets/azrak/*.svg.vec` files generated from those
+sources. This repo keeps only seven parity fixtures in `test/fixtures/azrak/`
+(pages 1, 2, 3, 15, 106, 300 and 604); the full 604-page source set lives in
+the private `asbahani-azrak-raw-svgs` repo. To regenerate every compiled page,
+clone that repo and run `dart run tool/compile_azrak_svgs.dart <checkout-path>`
+from the app root.
 
 The same polygons are also published as compact per-page JSON by
 [quran-svg-with-aya-clickable-layer](https://github.com/AhmedAbuelenin/quran-svg-with-aya-clickable-layer),

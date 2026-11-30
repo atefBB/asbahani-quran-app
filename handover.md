@@ -6,8 +6,8 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.19.0-beta` (`b464e18`; CI run `46415493335` succeeded);
-  previous `v1.18.0-beta` (`e0577df`) CI run `46404216954` succeeded
+- Latest tag: `v1.20.0-beta` (CI pending); previous `v1.19.0-beta` (`b464e18`)
+  CI run `46415493335` succeeded
 - Latest shipped release APKs (`v1.18.0-beta`, all upload-key signed; byte sizes
   identical to `v1.16.0-beta` / `v1.17.0-beta`):
   - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
@@ -21,6 +21,8 @@ starts or finishes.
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
 - `flutter test`: 48/48 passing
+- Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
+  full 604-page source set is in the private `asbahani-azrak-raw-svgs` repo.
 
 The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
 compiled Warsh `.svg.vec` pages. The ayah hit layer comes from vendored
@@ -164,8 +166,13 @@ current visually exact build.
   reporter tests. `flutter analyze` clean, `flutter test` 46/46, web release
   build succeeds. Browser MCP stayed paused, so a fresh visual-hash comparison
   was not captured for this change.
-- `[open]` Raw SVG fixtures are 329 MB in the working tree; consider Git LFS or a
-  separate artifact repo.
+- `[done]` Raw SVG fixture hygiene: all 604 raw azrak SVGs (329 MB) now live in
+  the private `asbahani-azrak-raw-svgs` repo; this repo keeps only the seven
+  pages used by the geometry parity tests (1, 2, 3, 15, 106, 300, 604; 2.9 MB).
+  `tool/compile_azrak_svgs.dart` accepts a source directory so the full compiled
+  set can still be regenerated, and the ayah-bookmarking doc records where the
+  sources live. No history rewrite or Git LFS was done, so older clones still
+  carry the blobs in `.git` (~693 MB).
 
 ## Change log
 
@@ -266,3 +273,11 @@ current visually exact build.
   byte-identical to the previous releases. Non-blocking console
   note: `A VideoFrame was garbage collected without being closed`, plus static-
   server 404s for `flutter.js.map` and Chrome's devtools well-known file.
+- 2026-11-30: Raw SVG fixture hygiene done: created the private
+  `asbahani-azrak-raw-svgs` repo and pushed all 604 raw sources there (commit
+  `6cbfa49`), then removed 597 fixtures from this repo (329 MB → 2.9 MB in the
+  working tree), keeping only the pages used by parity tests. Added an optional
+  source-directory argument to `tool/compile_azrak_svgs.dart` and updated
+  `docs/ayah-bookmarking.md`. `flutter analyze` clean, `flutter test` 48/48.
+  Committed and tagged `v1.20.0-beta` (CI pending). No history rewrite:
+  existing clones still hold the old blobs in `.git`.
