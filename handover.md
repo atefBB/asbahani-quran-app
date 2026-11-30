@@ -6,8 +6,8 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.19.0-beta` (CI pending); previous `v1.18.0-beta` (`e0577df`)
-  CI run `46404216954` succeeded
+- Latest tag: `v1.19.0-beta` (`b464e18`; CI run `46415493335` succeeded);
+  previous `v1.18.0-beta` (`e0577df`) CI run `46404216954` succeeded
 - Latest shipped release APKs (`v1.18.0-beta`, all upload-key signed; byte sizes
   identical to `v1.16.0-beta` / `v1.17.0-beta`):
   - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
@@ -262,6 +262,7 @@ current visually exact build.
   failure retry test; the browser retry then recovered (requests #99 404 →
   #102 200, reader back to `الحزب 1 / سورة الفاتحة / 1`). `flutter analyze`
   clean, `flutter test` 48/48, web release build succeeds. Committed and tagged
-  `v1.19.0-beta` (CI pending). Non-blocking console
+  `v1.19.0-beta`; CI run `46415493335` succeeded with four signed APKs
+  byte-identical to the previous releases. Non-blocking console
   note: `A VideoFrame was garbage collected without being closed`, plus static-
   server 404s for `flutter.js.map` and Chrome's devtools well-known file.
