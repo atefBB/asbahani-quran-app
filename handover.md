@@ -7,6 +7,7 @@ starts or finishes.
 
 - Branch: `svg-pages`
 - Latest tag: `v1.16.0-beta` (`00e125e`; CI run `46267064384` succeeded)
+- Latest code: CI action upgrade included here; tagged `v1.17.0-beta` (CI pending)
 - Latest shipped release APKs (`v1.16.0-beta`, all upload-key signed):
   - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
   - `app-arm64-v8a-release.apk`: **299,563,375 bytes / 299.6 MB**
@@ -14,7 +15,8 @@ starts or finishes.
   - `app-x86_64-release.apk`: **301,036,897 bytes / 301.0 MB**
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
   the new error-state code; no asset changes.
-- Latest code: same as tag; this handover update is docs-only.
+- CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
+  `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
 - `flutter test`: 46/46 passing
 
@@ -91,10 +93,16 @@ current visually exact build.
   `VectorGraphicsCodec`, asserting a complete decode, a non-zero viewBox, paths
   and draw commands. `vector_graphics_codec` is pinned as a dev dependency to
   match the transitive version used by `vector_graphics`.
-- `[open]` The `v1.16.0-beta` CI run warned that Node 20 actions are deprecated
-  and forced to Node 24 (`actions/checkout@v4`, `actions/setup-java@v4`), and
-  that `setup-java@v4` will receive no further updates. Non-blocking; migrate
-  to supported major versions when convenient.
+- `[done]` CI action deprecations: `actions/checkout@v7` and
+  `actions/setup-java@v6` now run on Node 24 in both active workflows, replacing
+  the Node 20 `v4` actions that GitHub warned were deprecated. Existing inputs
+  (`distribution: temurin`, `java-version: "17"`) are unchanged, so the Gradle
+  8.14 / JDK 17 pin stays intact. `subosito/flutter-action@v2` is a composite
+  action and was not flagged. YAML parses cleanly and both major tags exist.
+  The stale `.github/workflow/main.yml` (singular directory) still references
+  `v1` actions but GitHub does not execute it, so it was left untouched.
+  Tag-triggered workflows use the file at the tag, so this takes effect on the
+  next tag (`v1.17.0-beta`).
 
 ### 5. Runtime/UX — `[in progress]`
 
@@ -208,3 +216,12 @@ current visually exact build.
   armeabi-v7a 297.0 MB, x86_64 301.0 MB).
 - 2026-11-29: Added the non-blocking CI Node 20 / `setup-java@v4` deprecation
   warnings to the backlog.
+- 2026-11-30: CI action deprecations done, committed and tagged
+  `v1.17.0-beta` (CI pending): bumped `actions/checkout` to `v7` and
+  `actions/setup-java` to `v6` in both active workflows, eliminating the Node 20
+  forced-upgrade warning and the `setup-java@v4` deprecation. Java 17 / Temurin
+  pin and Flutter version are unchanged. YAML parses cleanly. Re-running checks
+  surfaced two `prefer_const_constructors` infos in
+  `reader_bootstrap_test.dart`; those were fixed, and `flutter analyze` is clean
+  again with `flutter test` 46/46. The next tag build is the first one that
+  actually uses the new workflow file.

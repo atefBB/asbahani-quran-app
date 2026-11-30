@@ -17,9 +17,9 @@ ReaderBootstrap _bootstrapWith({
 
 void main() {
   test('loads assets and preferences into one snapshot', () async {
-    final prefs = ReaderPrefs(
-      bookmarks: const [7],
-      ayahBookmarks: const ['2:255'],
+    const prefs = ReaderPrefs(
+      bookmarks: [7],
+      ayahBookmarks: ['2:255'],
       lastOpenedPage: 42,
       activeWayIndex: 0,
       focusHintSeen: true,
@@ -45,9 +45,9 @@ void main() {
   test('reports asset failure but still loads preferences', () async {
     final snapshot = await _bootstrapWith(
       ayahs: () async => throw StateError('missing asset'),
-      preferences: () async => ReaderPrefs(
-        bookmarks: const [3],
-        ayahBookmarks: const <String>[],
+      preferences: () async => const ReaderPrefs(
+        bookmarks: [3],
+        ayahBookmarks: <String>[],
         lastOpenedPage: 9,
         activeWayIndex: 1,
         focusHintSeen: false,
