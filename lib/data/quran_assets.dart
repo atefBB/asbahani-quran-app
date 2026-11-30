@@ -6,20 +6,24 @@ import 'package:flutter/services.dart';
 class QuranAssets {
   QuranAssets._();
 
+  // `cache: false` matters on retry: a failed load would otherwise stay cached
+  // in rootBundle and the error overlay's retry button could never recover.
   static Future<List<dynamic>> ayahs() async {
-    final response = await rootBundle.loadString('assets/quran.json');
+    final response =
+        await rootBundle.loadString('assets/quran.json', cache: false);
     return jsonDecode(response) as List<dynamic>;
   }
 
   static Future<List<dynamic>> chapters() async {
-    final response = await rootBundle.loadString('assets/chapters.json');
+    final response =
+        await rootBundle.loadString('assets/chapters.json', cache: false);
     final decoded = jsonDecode(response) as List<dynamic>;
     return decoded.toList();
   }
 
   static Future<List> pagesIndex() async {
-    final response =
-        await rootBundle.loadString('assets/quran-pages-index.json');
+    final response = await rootBundle
+        .loadString('assets/quran-pages-index.json', cache: false);
     final data = jsonDecode(response) as Map<String, dynamic>;
     return data['pages'] as List;
   }

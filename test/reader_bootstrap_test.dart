@@ -74,4 +74,19 @@ void main() {
     expect(snapshot.preferences.activeWayIndex, 1);
     expect(snapshot.preferences.keepAwake, isTrue);
   });
+
+  test('a second load recovers from a transient asset failure', () async {
+    var attempts = 0;
+    final bootstrap = ReaderBootstrap(
+      loadAyahs: () async {
+        if (attempts++ == 0) throw StateError('transient');
+        return const <dynamic>[];
+      },
+      loadChapters: () async => const <dynamic>[],
+      loadPagesIndex: () async => const <dynamic>[],
+    );
+
+    expect((await bootstrap.load()).hasEssentialData, isFalse);
+    expect((await bootstrap.load()).hasEssentialData, isTrue);
+  });
 }

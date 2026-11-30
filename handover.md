@@ -6,20 +6,21 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.17.0-beta` (`1b0a08e`; CI run `46377330243` succeeded)
-- Latest shipped release APKs (`v1.17.0-beta`, all upload-key signed; byte sizes
-  identical to `v1.16.0-beta`):
+- Latest tag: `v1.19.0-beta` (CI pending); previous `v1.18.0-beta` (`e0577df`)
+  CI run `46404216954` succeeded
+- Latest shipped release APKs (`v1.18.0-beta`, all upload-key signed; byte sizes
+  identical to `v1.16.0-beta` / `v1.17.0-beta`):
   - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
   - `app-arm64-v8a-release.apk`: **299,563,375 bytes / 299.6 MB**
   - `app-armeabi-v7a-release.apk`: **297,025,231 bytes / 297.0 MB**
   - `app-x86_64-release.apk`: **301,036,897 bytes / 301.0 MB**
-- Latest code: derived page count included here; tagged `v1.18.0-beta` (CI pending)
+- Latest code: same as tag; includes the retry fix and the derived page count.
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
   the new error-state code; no asset changes.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 47/47 passing
+- `flutter test`: 48/48 passing
 
 The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
 compiled Warsh `.svg.vec` pages. The ayah hit layer comes from vendored
@@ -116,6 +117,11 @@ current visually exact build.
   on every keystroke, and matches diacritics/alef variants like the menu.
 - `[done]` Compiled vector pages now use the same 'فشل تحميل الصفحة' error
   placeholder as PNG pages.
+- `[done]` The error overlay's retry button now really recovers
+  from a failed asset load: `QuranAssets` loads JSON with `cache: false`, so a
+  failed future is not kept in `rootBundle`. Verified in the browser by hiding
+  `quran-pages-index.json` (404 + overlay), restoring it, tapping retry and
+  seeing the reader return; added a transient-failure retry test.
 - `[done]` Wakelock defaults on but can be turned off from the settings row in
   the last menu tab (`AppPreferences.keepAwake`); startup and the toggle share
   the same preference and ignore unsupported platforms.
@@ -236,12 +242,26 @@ current visually exact build.
   workflow and published four signed APKs byte-identical to `v1.16.0-beta`
   (universal 332.7 MB, arm64 299.6 MB, armeabi-v7a 297.0 MB, x86_64 301.0 MB);
   the Node 20 and `setup-java@v4` warnings are gone.
-- 2026-11-30: Derived page count done, committed and tagged `v1.18.0-beta`
-  (CI pending): removed the literal `604` from `lib/`; the reader and prefetch
+- 2026-11-30: Derived page count done, committed and tagged `v1.18.0-beta`:
+  removed the literal `604` from `lib/`; the reader and prefetch
   controller now take their bound from the loaded page index. Restoring the
   last page waits for the rebuilt `PageView` before jumping. Added a manifest
   helper, a page-asset consistency test, and switched the full-asset tests to
   the declared count. `flutter analyze` clean, `flutter test` 47/47, web release
   build succeeds with no console errors. The web server log confirms pages 1
   and 2 load; the screenshot hash did not match the older baseline because the
-  capture conditions differ, so no byte-identical visual claim is made.
+  capture conditions differ, so no byte-identical visual claim is made. CI run
+  `46404216954` succeeded and published four signed APKs byte-identical to
+  `v1.16.0-beta` / `v1.17.0-beta` (universal 332.7 MB, arm64 299.6 MB,
+  armeabi-v7a 297.0 MB, x86_64 301.0 MB).
+- 2026-11-30: Browser-tested the web release build of `v1.18.0-beta`: jumping to
+  page 604 works (`¾ الحزب 60`, `سورة الناس`, `604`) and pages 603/604 load.
+  Hiding `quran-pages-index.json` produced the fatal-load overlay, but retry
+  kept failing because `rootBundle` cached the failed future. Fixed by passing
+  `cache: false` to all three `QuranAssets` JSON loads and added a transient-
+  failure retry test; the browser retry then recovered (requests #99 404 →
+  #102 200, reader back to `الحزب 1 / سورة الفاتحة / 1`). `flutter analyze`
+  clean, `flutter test` 48/48, web release build succeeds. Committed and tagged
+  `v1.19.0-beta` (CI pending). Non-blocking console
+  note: `A VideoFrame was garbage collected without being closed`, plus static-
+  server 404s for `flutter.js.map` and Chrome's devtools well-known file.
