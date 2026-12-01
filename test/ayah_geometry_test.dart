@@ -1,6 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show Size;
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:asbahani/data/ayah_geometry.dart';
 
@@ -65,7 +66,31 @@ void main() {
     final g = await AyahPageGeometry.loadKey('106-surah4');
     expect(g.ayahs, isNotEmpty);
     expect(g.ayahs.first.surah, 4);
-    expect(g.viewBox.height, lessThan(550));
+    expect(g.viewBox.height, closeTo(185.25, 0.01));
+    expect(g.viewBox.left, closeTo(-6, 0.01));
+    expect(g.findAyah(4, 175), isNotNull);
+  });
+
+  test('finds the surah variant only for shared pages', () async {
+    expect(await AyahPageGeometry.variantKeyFor(106, 4), '106-surah4');
+    expect(await AyahPageGeometry.variantKeyFor(106, 5), '106-surah5');
+    expect(await AyahPageGeometry.variantKeyFor(106, 6), isNull);
+    expect(await AyahPageGeometry.variantKeyFor(1, 1), isNull);
+  });
+
+  test('all compiled surah variant display assets are present', () async {
+    final decoded = jsonDecode(
+      await rootBundle.loadString('assets/warsh_json/viewboxes.json'),
+    ) as Map<String, dynamic>;
+    final keys = decoded.keys.where((key) => key.contains('-surah')).toList();
+    expect(keys, hasLength(118));
+    for (final key in keys) {
+      final asset = File('assets/azrak/$key.svg.vec');
+      expect(asset.existsSync(), isTrue,
+          reason: 'missing compiled display asset for $key');
+      expect(asset.lengthSync(), greaterThan(0),
+          reason: 'empty compiled display asset for $key');
+    }
   });
 
   test('parses both upstream polygon encodings', () {

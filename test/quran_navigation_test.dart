@@ -103,4 +103,31 @@ void main() {
     expect(find.text('الأحزاب'), findsOneWidget);
     expect(find.text('3'), findsOneWidget);
   });
+
+  testWidgets('surah tiles report the surah for variant selection', (tester) async {
+    QuranMenuEntry? selected;
+    final pageController = PageController();
+    addTearDown(pageController.dispose);
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: Directionality(
+          textDirection: TextDirection.rtl,
+          child: QuranMenuTab(
+            pageController: pageController,
+            chapters: chapters,
+            onEntrySelected: (entry) => selected = entry,
+          ),
+        ),
+      ),
+    ));
+
+    await tester.tap(find.text('سورة البقرة'));
+    await tester.pump(const Duration(milliseconds: 350));
+    expect(selected, isNotNull);
+    final entry = selected!;
+    expect(entry.section, QuranMenuSection.surah);
+    expect(entry.number, 2);
+    expect(entry.page, 2);
+  });
 }

@@ -8,7 +8,9 @@ That commit is important: older revisions have `surahNumber: 0` / `ayahNumber: 0
 in most per-page JSON files.
 
 - `001.json` … `604.json` — ayah polygons for the 604 base pages.
-- `NNN-surahX.json` — surah-specific page variants (54 shared pages).
+- `NNN-surahX.json` — surah-specific page variants (54 shared pages), used when
+  the reader jumps to a surah/ayah on one of those pages. Their display SVGs are
+  compiled into `assets/azrak/NNN-surahX.svg.vec`.
 - `surah.json`, `markers.json` — surah index and medallion centres (not yet used).
 - `viewboxes.json` — generated locally from `assets/azrak/*.svg` and the upstream
   variant SVGs; keeps the exact viewBox each page is rendered with.

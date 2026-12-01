@@ -14,19 +14,22 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **299,563,375 bytes / 299.6 MB**
   - `app-armeabi-v7a-release.apk`: **297,025,231 bytes / 297.0 MB**
   - `app-x86_64-release.apk`: **301,036,897 bytes / 301.0 MB**
-- Latest code: same as tag; includes the retry fix and the derived page count.
+- Latest code: surah-specific hit layers/variants implemented but not yet
+  committed or tagged; all other code/assets match `v1.20.0-beta`.
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
-  the new error-state code; no asset changes.
+  the new error-state code; no asset changes before the surah variants.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 48/48 passing
+- `flutter test`: 52/52 passing
 - Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
-  full 604-page source set is in the private `asbahani-azrak-raw-svgs` repo.
+  full 604-page source set plus 118 surah variants are in the private
+  `asbahani-azrak-raw-svgs` repo.
 
-The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
-compiled Warsh `.svg.vec` pages. The ayah hit layer comes from vendored
-`assets/warsh_json/`, not from parsing the SVGs.
+The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 722
+compiled Warsh `.svg.vec` pages (604 full pages plus 118 surah-cropped
+variants). The ayah hit layer comes from vendored `assets/warsh_json/`, not
+from parsing the SVGs.
 
 ## Size background
 
@@ -127,11 +130,17 @@ current visually exact build.
 - `[done]` Wakelock defaults on but can be turned off from the settings row in
   the last menu tab (`AppPreferences.keepAwake`); startup and the toggle share
   the same preference and ignore unsupported platforms.
-- `[open]` Use the vendored surah-specific hit layers and `markers.json` for
-  better highlighting on shared pages. The `NNN-surahX.json` polygons use
-  different viewBoxes (surah-only layouts), not crops of the bundled full
-  pages, so wiring them into the current highlight overlay would misalign;
-  needs a product decision on whether to render surah-specific page variants.
+- `[done, uncommitted]` Surah-specific hit layers: implemented the approved
+  on-jump UX. Jumping to a surah or bookmarked/search-result ayah on a shared
+  azrak page now shows that surah's cropped `NNN-surahX.svg.vec` variant,
+  letterboxed to its viewBox, with its matching `NNN-surahX.json` hit layer
+  and highlight. A `صفحة كاملة` chip returns to the full page; swiping away
+  clears the variant. The 118 upstream variant SVGs are compiled into
+  `assets/azrak/` (722 files / 316 MB total) and the raw sources live under
+  `variants/` in the private artifact repo (commit `2af167f`). `markers.json`
+  remains unused. `flutter analyze` clean, `flutter test` 52/52, web release
+  build succeeds; browser-verified variant load, long-press highlight and
+  full-page return. Awaiting the shipping decision (commit/tag).
 
 ### 6. Maintainability — `[done]` (refactor/README part)
 
@@ -282,3 +291,15 @@ current visually exact build.
   Committed and tagged `v1.20.0-beta`; CI run `46449887628` succeeded with four
   signed APKs byte-identical to the previous releases. No history rewrite:
   existing clones still hold the old blobs in `.git`.
+- 2026-12-01: Started surah-specific hit layers (product choice: show the
+  cropped variant only on a surah/ayah jump). Added 118 upstream variant SVGs
+  to the private artifact repo (`variants/`, commit `2af167f`) and compiled
+  them into `assets/azrak/`; the compile tool now reads that subdirectory.
+  `AyahPageGeometry.variantKeyFor` selects the matching variant, the menu
+  reports the surah on jump, and the reader keeps variant state with a
+  `صفحة كاملة` return chip. Added variant geometry, asset and codec tests;
+  `flutter analyze` clean and `flutter test` 52/52. Web release build and
+  browser verification passed: `106-surah5.svg.vec` plus `106-surah5.json` load
+  on the Al-Ma'idah jump, long-press at surah 5 ayah 1 shows the highlight, and
+  the `صفحة كاملة` chip returns to `106.svg.vec` / `106.json` with the chip
+  hidden. Still uncommitted, pending the shipping decision.

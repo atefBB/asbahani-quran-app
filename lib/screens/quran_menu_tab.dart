@@ -11,11 +11,16 @@ class QuranMenuTab extends StatefulWidget {
   final List<dynamic> chapters;
   final QuranMenuSection initialSection;
 
+  /// Optional navigation hook. When omitted the tile just jumps to [page];
+  /// the reader uses it to select the surah's cropped variant too.
+  final void Function(QuranMenuEntry entry)? onEntrySelected;
+
   const QuranMenuTab({
     super.key,
     required this.pageController,
     required this.chapters,
     this.initialSection = QuranMenuSection.all,
+    this.onEntrySelected,
   });
 
   @override
@@ -153,7 +158,10 @@ class _QuranMenuTabState extends State<QuranMenuTab> {
       onTap: () {
         Navigator.of(context).pop();
         Future.delayed(const Duration(milliseconds: 300), () {
-          if (widget.pageController.hasClients) {
+          final onSelected = widget.onEntrySelected;
+          if (onSelected != null) {
+            onSelected(entry);
+          } else if (widget.pageController.hasClients) {
             widget.pageController.jumpToPage(entry.page - 1);
           }
         });

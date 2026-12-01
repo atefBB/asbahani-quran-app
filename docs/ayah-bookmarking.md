@@ -33,8 +33,14 @@ downgrade below this commit.
 fixtures. Keep `enableOverdrawOptimizer: false`: the optimizer crashes on these
 pages with `Infinity or NaN toInt`. Do not initialize the tessellator either —
 it produces much smaller files but renders page 300 almost blank in the
-browser. The verified non-tessellated output is 262 MB versus 329 MB of raw
-SVG, and was pixel-identical to the raw SVG for page 300.
+browser. The verified non-tessellated full-page output was 262 MB versus 329 MB
+of raw SVG, and was pixel-identical to the raw SVG for page 300.
+
+The artifact repo also holds 118 upstream `NNN-surahX.svg` variants under
+`variants/`. The tool compiles them into `assets/azrak/NNN-surahX.svg.vec`
+alongside the 604 full pages (722 files, 316 MB). Their `viewBox` values are
+already recorded in `assets/warsh_json/viewboxes.json`, so the variant hit layer
+and the cropped artwork use the same coordinate space.
 
 The raw SVGs live under `test/fixtures/` so they remain available for parity
 tests without being bundled into the app. `lib/screens/quran_page.dart` renders
@@ -128,17 +134,24 @@ hit layer for neighbouring pages. Both caches are per-session only.
 - Short taps still open the menu; tap vs. long-press do not conflict.
 - Long-press on spaces with no ayah polygon does nothing.
 - In the asbahani way there are no matching polygons, so long-press is a no-op.
+- Jumping to a surah or bookmarked/search-result ayah on a shared azrak page
+  (54 pages have 118 variants) shows that surah's cropped variant instead of the
+  full page, with the matching hit layer and highlight. The variant is
+  letterboxed to its `viewBox`, never stretched. A `صفحة كاملة` chip returns to
+  the full page; swiping away also clears the variant. Juz/hizb and plain page
+  jumps keep the full page.
 
 ## Tests
 
 `test/ayah_geometry_test.dart` verifies that the vendored JSON produces the
 same ayah identities, polygons and viewBox as the raw SVGs in
 `test/fixtures/azrak/` on pages 1, 2, 3, 15, 106, 300 and 604, checks that all
-604 compiled display assets exist, and covers the hit-test and highlight tests.
+604 compiled full-page assets and all 118 compiled variant assets exist, and
+covers the hit-test, highlight and variant-key lookup tests.
+`test/vector_assets_test.dart` decodes every compiled asset through the vector
+graphics codec, including the variants.
 
 ## Future work
 
 - Use `assets/warsh_json/markers.json` for medallion-centred highlights.
-- Add the 118 upstream `NNN-surahX.json` / SVG variants (54 pages) so jumping
-  to a surah on a shared page can crop to that surah.
 - Add Hafs/KFQC polygons if verse taps are wanted on the Asbahani PNG pages.

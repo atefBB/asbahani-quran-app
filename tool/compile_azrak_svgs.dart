@@ -5,11 +5,14 @@ import 'package:vector_graphics_compiler/vector_graphics_compiler.dart';
 /// Regenerates the display-only compiled SVG assets from raw SVGs.
 ///
 /// The app repo keeps only seven geometry-parity fixtures in
-/// `test/fixtures/azrak/`. The full 604-page source set lives in the private
-/// `asbahani-azrak-raw-svgs` repo; pass its checkout as the first argument to
-/// regenerate every compiled asset:
+/// `test/fixtures/azrak/`. The full 604-page source set and the 118 upstream
+/// surah variants live in the private `asbahani-azrak-raw-svgs` repo; pass its
+/// checkout as the first argument to regenerate every compiled asset:
 ///
 ///   dart run tool/compile_azrak_svgs.dart /path/to/asbahani-azrak-raw-svgs
+///
+/// Base pages are read from the source root; surah variants are read from its
+/// `variants/` subdirectory when present.
 const String _fixtureDir = 'test/fixtures/azrak';
 const String _assetDir = 'assets/azrak';
 
@@ -37,12 +40,17 @@ void main(List<String> args) {
   }
 
   final output = Directory(_assetDir)..createSync(recursive: true);
-  final svgs = fixtures
-      .listSync()
-      .whereType<File>()
-      .where((file) => file.path.endsWith('.svg'))
-      .toList()
-    ..sort((a, b) => a.path.compareTo(b.path));
+  final svgs = <File>[];
+  for (final dir in [fixtures, Directory('${fixtures.path}${Platform.pathSeparator}variants')]) {
+    if (!dir.existsSync()) continue;
+    svgs.addAll(
+      dir
+          .listSync()
+          .whereType<File>()
+          .where((file) => file.path.endsWith('.svg')),
+    );
+  }
+  svgs.sort((a, b) => a.path.compareTo(b.path));
 
   for (final svg in svgs) {
     final name = svg.uri.pathSegments.last.replaceFirst('.svg', '.svg.vec');

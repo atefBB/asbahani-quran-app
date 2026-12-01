@@ -76,6 +76,14 @@ class AyahPageGeometry {
   static Future<AyahPageGeometry> load(int page) =>
       loadKey(page.toString().padLeft(3, '0'));
 
+  /// Returns the bundled surah-variant key for [page]/[surah], or null when
+  /// that surah has no cropped variant on this page.
+  static Future<String?> variantKeyFor(int page, int surah) async {
+    final key = '${page.toString().padLeft(3, '0')}-surah$surah';
+    final viewBoxes = await _viewBoxes();
+    return viewBoxes.containsKey(key) ? key : null;
+  }
+
   /// Same as [load], but accepts keys such as `106-surah4` for the
   /// surah-specific page variants shipped upstream.
   static Future<AyahPageGeometry> loadKey(String key) async {
