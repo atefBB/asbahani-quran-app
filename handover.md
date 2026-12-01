@@ -6,18 +6,18 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.20.0-beta` (`d586857`; CI run `46449887628` succeeded);
-  previous `v1.19.0-beta` (`b464e18`) CI run `46415493335` succeeded
-- Latest shipped release APKs (`v1.18.0-beta`, all upload-key signed; byte sizes
-  identical to `v1.16.0-beta` / `v1.17.0-beta`):
-  - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
-  - `app-arm64-v8a-release.apk`: **299,563,375 bytes / 299.6 MB**
-  - `app-armeabi-v7a-release.apk`: **297,025,231 bytes / 297.0 MB**
-  - `app-x86_64-release.apk`: **301,036,897 bytes / 301.0 MB**
-- Latest code: surah-specific hit layers/variants implemented but not yet
-  committed or tagged; all other code/assets match `v1.20.0-beta`.
+- Latest tag: `v1.21.0-beta` (`79327e7`; CI run `46626515434` succeeded);
+  previous `v1.20.0-beta` (`d586857`) CI run `46449887628` succeeded
+- Latest shipped release APKs (`v1.21.0-beta`, all upload-key signed; ~42 MB
+  larger than `v1.20.0-beta` from the 118 compiled surah variants):
+  - `app-release.apk` (universal): **374,995,059 bytes / 375.0 MB**
+  - `app-arm64-v8a-release.apk`: **341,850,981 bytes / 341.9 MB**
+  - `app-armeabi-v7a-release.apk`: **339,312,837 bytes / 339.3 MB**
+  - `app-x86_64-release.apk`: **343,324,503 bytes / 343.3 MB**
+- Latest code: same as tag plus this release-record doc commit.
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
-  the new error-state code; no asset changes before the surah variants.
+  the new error-state code; the surah variants added ~42 MB compressed in
+  `v1.21.0-beta`.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
@@ -130,7 +130,7 @@ current visually exact build.
 - `[done]` Wakelock defaults on but can be turned off from the settings row in
   the last menu tab (`AppPreferences.keepAwake`); startup and the toggle share
   the same preference and ignore unsupported platforms.
-- `[done, uncommitted]` Surah-specific hit layers: implemented the approved
+- `[done]` Surah-specific hit layers: implemented and shipped the approved
   on-jump UX. Jumping to a surah or bookmarked/search-result ayah on a shared
   azrak page now shows that surah's cropped `NNN-surahX.svg.vec` variant,
   letterboxed to its viewBox, with its matching `NNN-surahX.json` hit layer
@@ -140,7 +140,7 @@ current visually exact build.
   `variants/` in the private artifact repo (commit `2af167f`). `markers.json`
   remains unused. `flutter analyze` clean, `flutter test` 52/52, web release
   build succeeds; browser-verified variant load, long-press highlight and
-  full-page return. Awaiting the shipping decision (commit/tag).
+  full-page return. Committed as `79327e7` and tagged `v1.21.0-beta`.
 
 ### 6. Maintainability — `[done]` (refactor/README part)
 
@@ -302,4 +302,7 @@ current visually exact build.
   browser verification passed: `106-surah5.svg.vec` plus `106-surah5.json` load
   on the Al-Ma'idah jump, long-press at surah 5 ayah 1 shows the highlight, and
   the `صفحة كاملة` chip returns to `106.svg.vec` / `106.json` with the chip
-  hidden. Still uncommitted, pending the shipping decision.
+  hidden. Committed as `79327e7`, pushed, and tagged `v1.21.0-beta`; CI run
+  `46626515434` succeeded and published four signed APKs (~42 MB larger than
+  `v1.20.0-beta` from the compiled variants). No history rewrite: existing
+  clones still hold the old raw SVG blobs in `.git`.
