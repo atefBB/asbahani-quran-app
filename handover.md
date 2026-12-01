@@ -6,8 +6,8 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.20.0-beta` (CI pending); previous `v1.19.0-beta` (`b464e18`)
-  CI run `46415493335` succeeded
+- Latest tag: `v1.20.0-beta` (`d586857`; CI run `46449887628` succeeded);
+  previous `v1.19.0-beta` (`b464e18`) CI run `46415493335` succeeded
 - Latest shipped release APKs (`v1.18.0-beta`, all upload-key signed; byte sizes
   identical to `v1.16.0-beta` / `v1.17.0-beta`):
   - `app-release.apk` (universal): **332,707,453 bytes / 332.7 MB**
@@ -279,5 +279,6 @@ current visually exact build.
   working tree), keeping only the pages used by parity tests. Added an optional
   source-directory argument to `tool/compile_azrak_svgs.dart` and updated
   `docs/ayah-bookmarking.md`. `flutter analyze` clean, `flutter test` 48/48.
-  Committed and tagged `v1.20.0-beta` (CI pending). No history rewrite:
+  Committed and tagged `v1.20.0-beta`; CI run `46449887628` succeeded with four
+  signed APKs byte-identical to the previous releases. No history rewrite:
   existing clones still hold the old blobs in `.git`.
