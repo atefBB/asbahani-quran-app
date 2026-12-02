@@ -15,7 +15,7 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **189,847,717 bytes / 181.1 MB**
   - `app-armeabi-v7a-release.apk`: **187,309,573 bytes / 178.6 MB**
   - `app-x86_64-release.apk`: **191,321,239 bytes / 182.5 MB**
-- Latest code: same as tag plus this release-record doc commit.
+- Latest code: same as tag plus the follow-up mid-page fix (unreleased).
 - `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs full precision:
   page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1×,
   0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant 0.65–0.76/255 (2.65%
@@ -328,10 +328,23 @@ remains off: it renders nearly blank in browser parity checks.
 - 2026-12-02: Fixed surah jumps whose surah starts partway down a page showing
   a cropped slice with large blank bands. `AyahPageGeometry.variantKeyFor`
   now returns a variant only when its viewBox starts at the page top
-  (`top <= 1`), so the 64 mid-page crops keep the full mushaf page while the
-  54 top-aligned ones still crop. Verified in the browser: page 267 → surah 16
+  (`top <= 1`), so the 64 mid-page crops keep the full mushaf page. The 54
+  top-aligned crops still cropped, including 48 continuation-only slices (the
+  follow-up below fixes those). Verified in the browser: page 267 → surah 16
   requests no variant and is pixel-identical to the full page, page 106 →
   surah 5 stays full, and page 604 → surah 112 still loads
   `604-surah112.svg.vec`. `flutter analyze` clean, 52/52 tests. Committed as
   `cd7ef4b`, pushed, and tagged `v1.23.0-beta`; CI run `46887942292` succeeded
   and published four signed APKs byte-identical to `v1.22.0-beta`.
+- 2026-12-02: Page 566 exposed the remaining case: a surah continuing from the
+  previous page can start its crop at `top == 0`, so an ayah jump still showed
+  a cut page (bookmark 68:43 requested `566-surah68`). `variantKeyFor` now also
+  requires the surah to start on that page (`chapters.json` `page` matches), so
+  only a surah beginning at the page top crops. Audit of all 118 variants:
+  **6 used** (pages 587/82, 591/86, 601/103, 602/106, 603/109, 604/112), **64
+  mid-page starts** and **48 top-aligned continuations** keep the full page;
+  all 114 surah jumps therefore show 6 crops and 108 full pages. Browser
+  checks: bookmark 566/68:43 and 267/15:91 now load only `566.svg.vec` /
+  `267.svg.vec` (full page), 566 → surah 69 is pixel-identical to the full
+  page, while 604/112:1 and all six valid surah jumps still load their
+  variants. `flutter analyze` clean, 52/52 tests.
