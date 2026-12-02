@@ -6,26 +6,23 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.21.0-beta` (`79327e7`; CI run `46626515434` succeeded);
-  previous `v1.20.0-beta` (`d586857`) CI run `46449887628` succeeded
-- Latest shipped release APKs (`v1.21.0-beta`, all upload-key signed; ~42 MB
-  larger than `v1.20.0-beta` from the 118 compiled surah variants):
-  - `app-release.apk` (universal): **374,995,059 bytes / 375.0 MB**
-  - `app-arm64-v8a-release.apk`: **341,850,981 bytes / 341.9 MB**
-  - `app-armeabi-v7a-release.apk`: **339,312,837 bytes / 339.3 MB**
-  - `app-x86_64-release.apk`: **343,324,503 bytes / 343.3 MB**
-- Latest code: same as tag plus this release-record doc commit.
-- Half-precision test build (Flutter 3.44.1, locally debug-signed): universal
-  222,991,795 B, arm64 189,847,717 B, armeabi-v7a 187,309,573 B, x86_64
-  191,321,239 B — each APK is exactly 152,003,264 B smaller than
-  `v1.21.0-beta`; `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs
-  full precision: page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels
-  >8) at 1×, 0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant
-  0.65–0.76/255 (2.65% >8) at 1× and 0.53–0.62/255 (1.47% >8) at 3×. All
-  722 assets decode and the vector/geometry/prefetch tests pass.
+- Latest tag: `v1.22.0-beta` (`2750a36`; CI run `46884641186` succeeded);
+  previous `v1.21.0-beta` (`79327e7`) CI run `46626515434` succeeded
+- Latest shipped release APKs (`v1.22.0-beta`, all upload-key signed,
+  half-precision vectors; each exactly 152,003,264 B smaller than
+  `v1.21.0-beta`):
+  - `app-release.apk` (universal): **222,991,795 bytes / 212.7 MB**
+  - `app-arm64-v8a-release.apk`: **189,847,717 bytes / 181.1 MB**
+  - `app-armeabi-v7a-release.apk`: **187,309,573 bytes / 178.6 MB**
+  - `app-x86_64-release.apk`: **191,321,239 bytes / 182.5 MB**
+- Latest code: same as tag plus the mid-page surah fix (unreleased).
+- `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs full precision:
+  page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1×,
+  0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant 0.65–0.76/255 (2.65%
+  >8) at 1× and 0.53–0.62/255 (1.47% >8) at 3×. All 722 assets decode and the
+  vector/geometry/prefetch tests pass.
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
-  the new error-state code; the surah variants added ~42 MB compressed in
-  `v1.21.0-beta`.
+  the new error-state code.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
@@ -328,3 +325,12 @@ remains off: it renders nearly blank in browser parity checks.
   `46626515434` succeeded and published four signed APKs (~42 MB larger than
   `v1.20.0-beta` from the compiled variants). No history rewrite: existing
   clones still hold the old raw SVG blobs in `.git`.
+- 2026-12-02: Fixed surah jumps whose surah starts partway down a page showing
+  a cropped slice with large blank bands. `AyahPageGeometry.variantKeyFor`
+  now returns a variant only when its viewBox starts at the page top
+  (`top <= 1`), so the 64 mid-page crops keep the full mushaf page while the
+  54 top-aligned ones still crop. Verified in the browser: page 267 → surah 16
+  requests no variant and is pixel-identical to the full page, page 106 →
+  surah 5 stays full, and page 604 → surah 112 still loads
+  `604-surah112.svg.vec`. `flutter analyze` clean, 52/52 tests. Committed as
+  `cd7ef4b`; release decision pending.
