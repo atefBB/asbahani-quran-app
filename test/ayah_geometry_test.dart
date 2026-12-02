@@ -73,11 +73,19 @@ void main() {
 
   test('uses cropped variants only when the surah starts at the page top',
       () async {
-    expect(await AyahPageGeometry.variantKeyFor(106, 4), '106-surah4');
-    expect(await AyahPageGeometry.variantKeyFor(267, 15), '267-surah15');
-    // Surah 16 and 5 begin partway down their pages: keep the full page.
+    expect(await AyahPageGeometry.variantKeyFor(587, 82), '587-surah82');
+    expect(await AyahPageGeometry.variantKeyFor(591, 86), '591-surah86');
+    expect(await AyahPageGeometry.variantKeyFor(603, 109), '603-surah109');
+    expect(await AyahPageGeometry.variantKeyFor(604, 112), '604-surah112');
+    // Mid-page starts keep the full page.
     expect(await AyahPageGeometry.variantKeyFor(267, 16), isNull);
     expect(await AyahPageGeometry.variantKeyFor(106, 5), isNull);
+    expect(await AyahPageGeometry.variantKeyFor(566, 69), isNull);
+    // Surahs continuing from the previous page also keep the full page, even
+    // when their crop happens to start at the top (page 566 surah 68).
+    expect(await AyahPageGeometry.variantKeyFor(106, 4), isNull);
+    expect(await AyahPageGeometry.variantKeyFor(267, 15), isNull);
+    expect(await AyahPageGeometry.variantKeyFor(566, 68), isNull);
     expect(await AyahPageGeometry.variantKeyFor(106, 6), isNull);
     expect(await AyahPageGeometry.variantKeyFor(1, 1), isNull);
   });
