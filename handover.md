@@ -6,16 +6,16 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.22.0-beta` (`2750a36`; CI run `46884641186` succeeded);
-  previous `v1.21.0-beta` (`79327e7`) CI run `46626515434` succeeded
-- Latest shipped release APKs (`v1.22.0-beta`, all upload-key signed,
-  half-precision vectors; each exactly 152,003,264 B smaller than
-  `v1.21.0-beta`):
+- Latest tag: `v1.23.0-beta` (`612ee56`; CI run `46887942292` succeeded);
+  previous `v1.22.0-beta` (`2750a36`) CI run `46884641186` succeeded
+- Latest shipped release APKs (`v1.23.0-beta`, all upload-key signed,
+  half-precision vectors; byte-identical to `v1.22.0-beta` because only Dart
+  code changed):
   - `app-release.apk` (universal): **222,991,795 bytes / 212.7 MB**
   - `app-arm64-v8a-release.apk`: **189,847,717 bytes / 181.1 MB**
   - `app-armeabi-v7a-release.apk`: **187,309,573 bytes / 178.6 MB**
   - `app-x86_64-release.apk`: **191,321,239 bytes / 182.5 MB**
-- Latest code: same as tag plus the mid-page surah fix (unreleased).
+- Latest code: same as tag plus this release-record doc commit.
 - `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs full precision:
   page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1×,
   0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant 0.65–0.76/255 (2.65%
@@ -333,4 +333,5 @@ remains off: it renders nearly blank in browser parity checks.
   requests no variant and is pixel-identical to the full page, page 106 →
   surah 5 stays full, and page 604 → surah 112 still loads
   `604-surah112.svg.vec`. `flutter analyze` clean, 52/52 tests. Committed as
-  `cd7ef4b`; release decision pending.
+  `cd7ef4b`, pushed, and tagged `v1.23.0-beta`; CI run `46887942292` succeeded
+  and published four signed APKs byte-identical to `v1.22.0-beta`.
