@@ -71,9 +71,13 @@ void main() {
     expect(g.findAyah(4, 175), isNotNull);
   });
 
-  test('finds the surah variant only for shared pages', () async {
+  test('uses cropped variants only when the surah starts at the page top',
+      () async {
     expect(await AyahPageGeometry.variantKeyFor(106, 4), '106-surah4');
-    expect(await AyahPageGeometry.variantKeyFor(106, 5), '106-surah5');
+    expect(await AyahPageGeometry.variantKeyFor(267, 15), '267-surah15');
+    // Surah 16 and 5 begin partway down their pages: keep the full page.
+    expect(await AyahPageGeometry.variantKeyFor(267, 16), isNull);
+    expect(await AyahPageGeometry.variantKeyFor(106, 5), isNull);
     expect(await AyahPageGeometry.variantKeyFor(106, 6), isNull);
     expect(await AyahPageGeometry.variantKeyFor(1, 1), isNull);
   });

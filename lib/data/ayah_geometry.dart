@@ -78,10 +78,14 @@ class AyahPageGeometry {
 
   /// Returns the bundled surah-variant key for [page]/[surah], or null when
   /// that surah has no cropped variant on this page.
+  ///
+  /// Only variants starting at the top of the page are returned: cropping a
+  /// mid-page surah would cut the mushaf page and show just the new surah.
   static Future<String?> variantKeyFor(int page, int surah) async {
     final key = '${page.toString().padLeft(3, '0')}-surah$surah';
     final viewBoxes = await _viewBoxes();
-    return viewBoxes.containsKey(key) ? key : null;
+    final viewBox = viewBoxes[key];
+    return viewBox != null && viewBox.top <= 1 ? key : null;
   }
 
   /// Same as [load], but accepts keys such as `106-surah4` for the

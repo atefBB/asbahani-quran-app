@@ -425,8 +425,9 @@ class _QuranPageState extends State<QuranPage> {
     return key.startsWith('${page.toString().padLeft(3, '0')}-') ? key : null;
   }
 
-  /// Opens a surah or ayah. On azrak pages shared with another surah this
-  /// switches to that surah's cropped variant so the geometry stays aligned.
+  /// Opens a surah or ayah. On azrak pages where the surah starts at the top
+  /// this switches to that surah's cropped variant so the geometry stays
+  /// aligned; a surah beginning mid-page keeps the full mushaf page.
   Future<void> _focusSurah(
     int page,
     int surah, {
