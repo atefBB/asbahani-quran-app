@@ -15,6 +15,14 @@ starts or finishes.
   - `app-armeabi-v7a-release.apk`: **339,312,837 bytes / 339.3 MB**
   - `app-x86_64-release.apk`: **343,324,503 bytes / 343.3 MB**
 - Latest code: same as tag plus this release-record doc commit.
+- Half-precision test build (Flutter 3.44.1, locally debug-signed): universal
+  222,991,795 B, arm64 189,847,717 B, armeabi-v7a 187,309,573 B, x86_64
+  191,321,239 B — each APK is exactly 152,003,264 B smaller than
+  `v1.21.0-beta`; `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs
+  full precision: page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels
+  >8) at 1×, 0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant
+  0.65–0.76/255 (2.65% >8) at 1× and 0.53–0.62/255 (1.47% >8) at 3×. All
+  722 assets decode and the vector/geometry/prefetch tests pass.
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
   the new error-state code; the surah variants added ~42 MB compressed in
   `v1.21.0-beta`.
@@ -75,12 +83,18 @@ the split APKs).
 - CI built and published `v1.10.0-beta` successfully; the released APK was
   inspected and contains none of the three removed assets.
 
-### 3. Half-precision compiled SVG pages — `[declined]`
+### 3. Half-precision compiled SVG pages — `[done]`
 
-`--use-half-precision-control-points` would cut azrak from 209.6 MB to 82.4 MB
-deflated, projecting a ~212 MB APK. Page 300 stays intact but differs from raw
-SVG in 13.3% of pixels (mean channel delta 1.5/255). User chose to keep the
-current visually exact build.
+`useHalfPrecisionControlPoints: true` in `tool/compile_azrak_svgs.dart` cuts
+azrak from 209.6 MB to ~82 MB deflated. Earlier pixel sampling projected a
+~212 MB APK; the measured universal APK is 222,991,795 B (223.0 MB), a
+152.0 MB / 40.5% reduction. The 118 surah variants are recompiled too. The user
+approved shipping after a browser comparison against full precision: page 300
+and the `106-surah5` variant stay legible at 1× and 3×, with mean channel
+deltas under 1.4/255 (glyph-edge anti-aliasing only). All 722 assets decode
+with `VectorGraphicsCodec`; `flutter test test/vector_assets_test.dart
+test/ayah_geometry_test.dart test/page_prefetch_test.dart` is 15/15. Tessellation
+remains off: it renders nearly blank in browser parity checks.
 
 ### 4. Build/release reliability — `[done]`
 
@@ -291,6 +305,14 @@ current visually exact build.
   Committed and tagged `v1.20.0-beta`; CI run `46449887628` succeeded with four
   signed APKs byte-identical to the previous releases. No history rewrite:
   existing clones still hold the old blobs in `.git`.
+- 2026-12-02: Half-precision vectors done (approved after the size/visual
+  review). `tool/compile_azrak_svgs.dart` now passes
+  `useHalfPrecisionControlPoints: true` and all 604 pages plus 118 variants
+  were recompiled from the private raw SVG repo (166 MB instead of 316 MB).
+  Local release APKs with Flutter 3.44.1 are 152,003,264 B smaller than
+  `v1.21.0-beta` for every ABI; browser comparisons at 1× and 3× show only
+  small glyph-edge differences. Vector codec, geometry and prefetch tests
+  pass. Tagged/pushed `v1.22.0-beta`; CI result recorded below once published.
 - 2026-12-01: Started surah-specific hit layers (product choice: show the
   cropped variant only on a surah/ayah jump). Added 118 upstream variant SVGs
   to the private artifact repo (`variants/`, commit `2af167f`) and compiled
