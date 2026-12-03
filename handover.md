@@ -26,7 +26,7 @@ starts or finishes.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 52/52 passing
+- `flutter test`: 53/53 passing
 - Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
   full 604-page source set plus 118 surah variants are in the private
   `asbahani-azrak-raw-svgs` repo.
@@ -347,6 +347,8 @@ remains off: it renders nearly blank in browser parity checks.
   checks: bookmark 566/68:43 and 267/15:91 now load only `566.svg.vec` /
   `267.svg.vec` (full page), 566 → surah 69 is pixel-identical to the full
   page, while 604/112:1 and all six valid surah jumps still load their
-  variants. `flutter analyze` clean, 52/52 tests. Committed as `3660e79` /
-  `c906891`, pushed, and tagged `v1.24.0-beta`; CI run `46914765216`
-  succeeded and published four signed APKs byte-identical to `v1.23.0-beta`.
+  variants. `flutter analyze` clean, 52/52 tests at release; an exhaustive
+  variant audit test followed (all 118 variants, 6 used, 53/53). Committed as
+  `3660e79` / `c906891`, pushed, and tagged `v1.24.0-beta`; CI run
+  `46914765216` succeeded and published four signed APKs byte-identical to
+  `v1.23.0-beta`.

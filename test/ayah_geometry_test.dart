@@ -90,6 +90,41 @@ void main() {
     expect(await AyahPageGeometry.variantKeyFor(1, 1), isNull);
   });
 
+  test('audits every surah variant against its page-start data', () async {
+    final viewBoxes = jsonDecode(
+            File('assets/warsh_json/viewboxes.json').readAsStringSync())
+        as Map<String, dynamic>;
+    final chapters =
+        jsonDecode(File('assets/chapters.json').readAsStringSync())
+            as List<dynamic>;
+    final startPage = <int, int>{
+      for (final raw in chapters)
+        (raw as Map<String, dynamic>)['id'] as int:
+            raw['page'] as int,
+    };
+
+    var variants = 0;
+    var used = 0;
+    for (final entry in viewBoxes.entries) {
+      final match = RegExp(r'^(\d{3})-surah(\d+)$').firstMatch(entry.key);
+      if (match == null) continue;
+      variants++;
+      final page = int.parse(match.group(1)!);
+      final surah = int.parse(match.group(2)!);
+      final top = (entry.value as List<dynamic>)[1] as num;
+      final startsOnPage = startPage[surah] == page;
+      final expected = top <= 1 && startsOnPage;
+      expect(
+        await AyahPageGeometry.variantKeyFor(page, surah),
+        expected ? entry.key : isNull,
+        reason: '${entry.key} top=$top startsOnPage=$startsOnPage',
+      );
+      if (expected) used++;
+    }
+    expect(variants, 118);
+    expect(used, 6);
+  });
+
   test('all compiled surah variant display assets are present', () async {
     final decoded = jsonDecode(
       await rootBundle.loadString('assets/warsh_json/viewboxes.json'),
