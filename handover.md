@@ -6,16 +6,17 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.24.0-beta` (`c906891`; CI run `46914765216` succeeded);
-  previous `v1.23.0-beta` (`612ee56`) CI run `46887942292` succeeded
-- Latest shipped release APKs (`v1.24.0-beta`, all upload-key signed,
-  half-precision vectors; byte-identical to `v1.23.0-beta` because only Dart
-  code changed):
-  - `app-release.apk` (universal): **222,991,795 bytes / 212.7 MB**
-  - `app-arm64-v8a-release.apk`: **189,847,717 bytes / 181.1 MB**
-  - `app-armeabi-v7a-release.apk`: **187,309,573 bytes / 178.6 MB**
-  - `app-x86_64-release.apk`: **191,321,239 bytes / 182.5 MB**
-- Latest code: same as tag plus the unshipped full-page change.
+- Latest tag: `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded);
+  previous `v1.24.0-beta` (`c906891`) CI run `46914765216` succeeded
+- Latest shipped release APKs (`v1.25.0-beta`, all upload-key signed,
+  half-precision vectors, full pages only). Each is **17,621,014 bytes /
+  16.8 MB smaller** than `v1.24.0-beta` — the compressed weight of the pruned
+  variant assets:
+  - `app-release.apk` (universal): **205,370,781 bytes / 195.9 MB**
+  - `app-arm64-v8a-release.apk`: **172,226,703 bytes / 164.2 MB**
+  - `app-armeabi-v7a-release.apk`: **169,688,559 bytes / 161.8 MB**
+  - `app-x86_64-release.apk`: **173,700,225 bytes / 165.7 MB**
+- Latest code: same as tag plus this release-record doc commit.
 - `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
   variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
@@ -24,8 +25,8 @@ starts or finishes.
 - Playwright sweep over all **604 pages**: every page loaded its
   `NNN.svg.vec`, rendered non-blank (ink coverage 8.4–15.5%) and made **zero**
   `-surah` asset requests.
-- Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
-  the new error-state code.
+- The error-state code had grown each split APK ~0.05–0.07 MB vs `v1.15.0-beta`;
+  pruning the variants in `v1.25.0-beta` more than offsets that.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
@@ -167,7 +168,9 @@ remains off: it renders nearly blank in browser parity checks.
   `.svg.vec`, rendered non-blank (coverage 8.4–15.5%) and requested no
   `-surah` asset. Screenshots for 566→surah 69 and 587→surah 82 are
   pixel-identical to the full-page load; 566/68:43 and 604/112:1 differ only
-  by the ayah highlight. Release approval pending.
+  by the ayah highlight. Committed as `b79d86c` / `d2318af` / `bdcc3f7`,
+  pushed, and tagged `v1.25.0-beta`; CI run `47129855579` succeeded and
+  published four signed APKs, each 16.8 MB smaller than `v1.24.0-beta`.
 
 ### 6. Maintainability — `[done]` (refactor/README part)
 
@@ -377,5 +380,6 @@ remains off: it renders nearly blank in browser parity checks.
   166 MB to 138 MB and `viewboxes.json` from 722 to 604 keys. Updated the
   compile tool, README, docs and tests (`flutter analyze` clean, 50/50).
   Verified in the browser with a full 604-page Playwright sweep (0 failures,
-  no `-surah` requests, ink coverage 8.4–15.5%) plus targeted jumps. Unreleased
-  pending approval.
+  no `-surah` requests, ink coverage 8.4–15.5%) plus targeted jumps. Pushed and
+  tagged `v1.25.0-beta`; CI run `47129855579` succeeded, four signed APKs
+  published, 16.8 MB smaller per ABI than `v1.24.0-beta`.
