@@ -6,16 +6,16 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.23.0-beta` (`612ee56`; CI run `46887942292` succeeded);
-  previous `v1.22.0-beta` (`2750a36`) CI run `46884641186` succeeded
-- Latest shipped release APKs (`v1.23.0-beta`, all upload-key signed,
-  half-precision vectors; byte-identical to `v1.22.0-beta` because only Dart
+- Latest tag: `v1.24.0-beta` (`c906891`; CI run `46914765216` succeeded);
+  previous `v1.23.0-beta` (`612ee56`) CI run `46887942292` succeeded
+- Latest shipped release APKs (`v1.24.0-beta`, all upload-key signed,
+  half-precision vectors; byte-identical to `v1.23.0-beta` because only Dart
   code changed):
   - `app-release.apk` (universal): **222,991,795 bytes / 212.7 MB**
   - `app-arm64-v8a-release.apk`: **189,847,717 bytes / 181.1 MB**
   - `app-armeabi-v7a-release.apk`: **187,309,573 bytes / 178.6 MB**
   - `app-x86_64-release.apk`: **191,321,239 bytes / 182.5 MB**
-- Latest code: same as tag plus the follow-up mid-page fix (unreleased).
+- Latest code: same as tag plus this release-record doc commit.
 - `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs full precision:
   page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1×,
   0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant 0.65–0.76/255 (2.65%
@@ -347,4 +347,6 @@ remains off: it renders nearly blank in browser parity checks.
   checks: bookmark 566/68:43 and 267/15:91 now load only `566.svg.vec` /
   `267.svg.vec` (full page), 566 → surah 69 is pixel-identical to the full
   page, while 604/112:1 and all six valid surah jumps still load their
-  variants. `flutter analyze` clean, 52/52 tests.
+  variants. `flutter analyze` clean, 52/52 tests. Committed as `3660e79` /
+  `c906891`, pushed, and tagged `v1.24.0-beta`; CI run `46914765216`
+  succeeded and published four signed APKs byte-identical to `v1.23.0-beta`.
