@@ -25,8 +25,6 @@ class QuranPageImage extends StatelessWidget {
     required this.azrak,
     required this.highlight,
     required this.onAyahLongPress,
-    this.variantKey,
-    this.variantViewBox,
   });
 
   final int page;
@@ -34,19 +32,11 @@ class QuranPageImage extends StatelessWidget {
   final AyahHighlight? highlight;
   final void Function(Offset position, Size size) onAyahLongPress;
 
-  /// Surah-cropped page to display instead of the full azrak page.
-  final String? variantKey;
-
-  /// viewBox of [variantKey], used to letterbox it without stretching.
-  final Rect? variantViewBox;
-
   @override
   Widget build(BuildContext context) {
-    final assetPath = variantKey != null
-        ? 'assets/azrak/$variantKey.svg.vec'
-        : azrak
-            ? 'assets/azrak/$page.svg.vec'
-            : 'assets/quran_pages/$page.png';
+    final assetPath = azrak
+        ? 'assets/azrak/$page.svg.vec'
+        : 'assets/quran_pages/$page.png';
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
@@ -77,34 +67,8 @@ class QuranPageImage extends StatelessWidget {
     return RepaintBoundary(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final viewBox = variantViewBox;
-          double? variantWidth;
-          double? variantHeight;
-          if (variantKey != null &&
-              viewBox != null &&
-              viewBox.width > 0 &&
-              viewBox.height > 0) {
-            final widthLimit = constraints.hasBoundedWidth
-                ? constraints.maxWidth
-                : double.infinity;
-            final heightLimit = constraints.hasBoundedHeight
-                ? constraints.maxHeight
-                : double.infinity;
-            final scale = widthLimit / viewBox.width < heightLimit / viewBox.height
-                ? widthLimit / viewBox.width
-                : heightLimit / viewBox.height;
-            if (scale.isFinite && scale > 0) {
-              variantWidth = viewBox.width * scale;
-              variantHeight = viewBox.height * scale;
-            }
-          }
-
-          final imageWidth = variantWidth ?? constraints.maxWidth;
-          final imageHeight = variantHeight ?? constraints.maxHeight;
           late final Widget svgWidget;
-          if (variantWidth != null) {
-            svgWidget = SizedBox.expand(child: _vectorPicture(assetPath));
-          } else if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
+          if (constraints.hasBoundedWidth && constraints.hasBoundedHeight) {
             svgWidget = SizedBox(
               width: constraints.maxWidth,
               height: constraints.maxHeight,
@@ -117,21 +81,15 @@ class QuranPageImage extends StatelessWidget {
           }
 
           final overlay = highlight;
-          final content = Stack(
+          return Stack(
             children: [
               GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onLongPressStart: (details) {
-                  // `details.localPosition` is relative to this GestureDetector.
-                  // For a cropped variant it sits in the fitted box, not in the
-                  // full LayoutBuilder area, so use the fitted dimensions.
-                  final fittedWidth = variantWidth;
-                  final fittedHeight = variantHeight;
-                  final effectiveSize = fittedWidth != null &&
-                          fittedHeight != null
-                      ? Size(fittedWidth, fittedHeight)
-                      : context.size ?? Size(imageWidth, imageHeight);
-                  onAyahLongPress(details.localPosition, effectiveSize);
+                  // `details.localPosition` is relative to this GestureDetector,
+                  // which fills the same box as the rendered full page.
+                  final size = context.size ?? Size(constraints.maxWidth, constraints.maxHeight);
+                  onAyahLongPress(details.localPosition, size);
                 },
                 child: svgWidget,
               ),
@@ -147,19 +105,8 @@ class QuranPageImage extends StatelessWidget {
                     ),
                   ),
                 ),
-
             ],
           );
-
-          return variantWidth != null
-              ? Center(
-                  child: SizedBox(
-                    width: variantWidth,
-                    height: variantHeight,
-                    child: content,
-                  ),
-                )
-              : content;
         },
       ),
     );

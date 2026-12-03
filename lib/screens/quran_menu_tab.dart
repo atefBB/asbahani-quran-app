@@ -12,7 +12,7 @@ class QuranMenuTab extends StatefulWidget {
   final QuranMenuSection initialSection;
 
   /// Optional navigation hook. When omitted the tile just jumps to [page];
-  /// the reader uses it to select the surah's cropped variant too.
+  /// the reader uses it to open the full mushaf page.
   final void Function(QuranMenuEntry entry)? onEntrySelected;
 
   const QuranMenuTab({

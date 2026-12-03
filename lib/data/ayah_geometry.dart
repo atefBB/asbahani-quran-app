@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 
-import 'quran_assets.dart';
-
 /// Geometry of a single ayah on a page: one or more polygons (subpaths)
 /// describing the visible/clickable area of that ayah.
 class AyahGeometry {
@@ -78,28 +76,7 @@ class AyahPageGeometry {
   static Future<AyahPageGeometry> load(int page) =>
       loadKey(page.toString().padLeft(3, '0'));
 
-  /// Returns the bundled surah-variant key for [page]/[surah], or null when
-  /// that surah has no cropped variant on this page.
-  ///
-  /// A variant is used only when the surah starts on this page at the very
-  /// top. Mid-page starts and surahs continuing from the previous page keep
-  /// the full mushaf page so the reader never shows a cut page.
-  static Future<String?> variantKeyFor(int page, int surah) async {
-    final key = '${page.toString().padLeft(3, '0')}-surah$surah';
-    final viewBoxes = await _viewBoxes();
-    final viewBox = viewBoxes[key];
-    if (viewBox == null || viewBox.top > 1) return null;
-
-    final chapters = await QuranAssets.chapters();
-    final startsHere = chapters.any((raw) {
-      final chapter = raw as Map<String, dynamic>;
-      return chapter['id'] == surah && chapter['page'] == page;
-    });
-    return startsHere ? key : null;
-  }
-
-  /// Same as [load], but accepts keys such as `106-surah4` for the
-  /// surah-specific page variants shipped upstream.
+  /// Same as [load], but accepts a zero-padded page key such as `007`.
   static Future<AyahPageGeometry> loadKey(String key) async {
     final viewBox = (await _viewBoxes())[key];
     if (viewBox == null) {

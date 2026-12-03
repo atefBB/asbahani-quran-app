@@ -30,36 +30,6 @@ class QuranPage extends StatefulWidget {
   State<QuranPage> createState() => _QuranPageState();
 }
 
-/// Returns from a surah-cropped page to the full mushaf page. Kept as a sibling
-/// of the page content so its tap is not swallowed by the menu gesture.
-class _FullPageChip extends StatelessWidget {
-  const _FullPageChip({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: const Color(0xAA000000),
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          child: Text(
-            'صفحة كاملة',
-            style: TextStyle(
-              color: Colors.white,
-              fontFamily: 'amiri',
-              fontSize: 11,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _QuranPageState extends State<QuranPage> {
   TextEditingController searchController = TextEditingController();
@@ -96,10 +66,6 @@ class _QuranPageState extends State<QuranPage> {
   int? _highlightAyahPage;
   String? _highlightAyahKey;
   AyahPageGeometry? _highlightGeometry;
-  // When a jump lands on a shared azrak page, the surah-cropped variant is
-  // shown instead of the full page so its hit layer and highlight line up.
-  String? _activeVariantKey;
-  AyahPageGeometry? _activeVariantGeometry;
   int _navigationGeneration = 0;
   List ways = [
     "مصحف مجمع الملك فهد (ورش من طريق الأزرق)",
@@ -193,8 +159,6 @@ class _QuranPageState extends State<QuranPage> {
     setState(() {
       activeWayIndex = newActiveWayIndex;
       if (newActiveWayIndex == 1) {
-        _activeVariantKey = null;
-        _activeVariantGeometry = null;
         _highlightAyahPage = null;
         _highlightAyahKey = null;
         _highlightGeometry = null;
@@ -369,8 +333,6 @@ class _QuranPageState extends State<QuranPage> {
       _highlightAyahPage = null;
       _highlightAyahKey = null;
       _highlightGeometry = null;
-      _activeVariantKey = null;
-      _activeVariantGeometry = null;
     });
   }
 
@@ -419,15 +381,9 @@ class _QuranPageState extends State<QuranPage> {
     }
   }
 
-  String? _variantKeyForPage(int page) {
-    final key = _activeVariantKey;
-    if (key == null) return null;
-    return key.startsWith('${page.toString().padLeft(3, '0')}-') ? key : null;
-  }
-
-  /// Opens a surah or ayah. On azrak pages where the surah starts at the top
-  /// this switches to that surah's cropped variant so the geometry stays
-  /// aligned; a surah beginning mid-page keeps the full mushaf page.
+  /// Opens a surah or ayah on the full mushaf page, highlighting the ayah
+  /// when one is given. The base-page hit layer keeps the overlay aligned with
+  /// the artwork; no cropped surah variants are used.
   Future<void> _focusSurah(
     int page,
     int surah, {
@@ -435,65 +391,26 @@ class _QuranPageState extends State<QuranPage> {
     bool jumpToPage = true,
   }) async {
     final generation = ++_navigationGeneration;
-    String? variantKey;
-    if (activeWayIndex == 0) {
-      variantKey = await AyahPageGeometry.variantKeyFor(page, surah);
+    AyahPageGeometry? geometry;
+    if (ayah != null && activeWayIndex == 0) {
+      geometry = await _ayahGeometryFor(page);
     }
     if (!mounted || generation != _navigationGeneration) return;
 
-    AyahPageGeometry? variantGeometry;
-    if (variantKey != null) {
-      try {
-        variantGeometry = await AyahPageGeometry.loadKey(variantKey);
-      } catch (_) {
-        variantKey = null;
-      }
-    }
-    AyahPageGeometry? baseGeometry;
-    if (variantKey == null || ayah != null) {
-      baseGeometry = await _ayahGeometryFor(page);
-    }
-    if (!mounted || generation != _navigationGeneration) return;
-
-    final effectiveGeometry = variantGeometry ?? baseGeometry;
     setState(() {
-      _activeVariantKey = variantKey;
-      _activeVariantGeometry = variantGeometry;
-      if (ayah == null || effectiveGeometry == null) {
+      if (geometry == null || ayah == null) {
         _highlightAyahPage = null;
         _highlightAyahKey = null;
         _highlightGeometry = null;
       } else {
         _highlightAyahPage = page;
         _highlightAyahKey = '$surah:$ayah';
-        _highlightGeometry = effectiveGeometry;
+        _highlightGeometry = geometry;
       }
     });
     if (jumpToPage && _pageController.hasClients) {
       _pageController.jumpToPage(page - 1);
     }
-  }
-
-  /// Returns to the full page after a surah variant, keeping the bookmark
-  /// highlight if its base-page geometry can be loaded.
-  Future<void> _showFullPage() async {
-    if (_activeVariantKey == null) return;
-    final page = _highlightAyahPage;
-    final key = _highlightAyahKey;
-    final generation = ++_navigationGeneration;
-    final geometry = page == null ? null : await _ayahGeometryFor(page);
-    if (!mounted || generation != _navigationGeneration) return;
-    setState(() {
-      _activeVariantKey = null;
-      _activeVariantGeometry = null;
-      if (geometry == null || page == null || key == null) {
-        _highlightAyahPage = null;
-        _highlightAyahKey = null;
-        _highlightGeometry = null;
-      } else {
-        _highlightGeometry = geometry;
-      }
-    });
   }
 
   void _gotoPage(int page) {
@@ -516,12 +433,7 @@ class _QuranPageState extends State<QuranPage> {
       int page, Offset position, Size size) async {
     if (activeWayIndex == 1) return; // asbahani pages have no ayah polygons
     if (size.width <= 0 || size.height <= 0) return;
-    // A cropped variant has its own viewBox and polygons; never hit-test it
-    // with the full-page layer.
-    var geometry = _variantKeyForPage(page) != null
-        ? _activeVariantGeometry
-        : null;
-    geometry ??= await _ayahGeometryFor(page);
+    final geometry = await _ayahGeometryFor(page);
     if (geometry == null || !mounted) return;
     final x = geometry.viewBox.left + position.dx / (size.width / geometry.viewBox.width);
     final y = geometry.viewBox.top + position.dy / (size.height / geometry.viewBox.height);
@@ -678,11 +590,7 @@ class _QuranPageState extends State<QuranPage> {
         ));
         final page = index + 1;
         _prefetchNeighbors(page);
-        final variantPage = _activeVariantKey == null
-            ? null
-            : int.tryParse(_activeVariantKey!.split('-').first);
-        if ((_highlightAyahPage != null && _highlightAyahPage != page) ||
-            (variantPage != null && variantPage != page)) {
+        if (_highlightAyahPage != null && _highlightAyahPage != page) {
           _clearAyahHighlight();
         }
       },
@@ -723,8 +631,6 @@ class _QuranPageState extends State<QuranPage> {
                         child: QuranPageImage(
                           page: index + 1,
                           azrak: activeWayIndex != 1,
-                          variantKey: _variantKeyForPage(index + 1),
-                          variantViewBox: _activeVariantGeometry?.viewBox,
                           highlight: _highlightFor(index + 1),
                           onAyahLongPress: (position, size) =>
                               _handleAyahLongPress(index + 1, position, size),
@@ -736,12 +642,6 @@ class _QuranPageState extends State<QuranPage> {
                 ),
               ),
               if (!_focusMode) _focusEdgeStrip(exits: false),
-              if (_variantKeyForPage(index + 1) != null && !_focusMode)
-                Positioned(
-                  bottom: 6,
-                  left: 6,
-                  child: _FullPageChip(onTap: _showFullPage),
-                ),
               if (_focusMode) ...[
                 _focusEdgeStrip(exits: true),
                 if (_focusControlsVisible) _focusExitPill(),

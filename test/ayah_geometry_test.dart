@@ -62,82 +62,35 @@ void main() {
     }
   });
 
-  test('loads surah-specific hit layers', () async {
-    final g = await AyahPageGeometry.loadKey('106-surah4');
-    expect(g.ayahs, isNotEmpty);
-    expect(g.ayahs.first.surah, 4);
-    expect(g.viewBox.height, closeTo(185.25, 0.01));
-    expect(g.viewBox.left, closeTo(-6, 0.01));
-    expect(g.findAyah(4, 175), isNotNull);
-  });
-
-  test('uses cropped variants only when the surah starts at the page top',
-      () async {
-    expect(await AyahPageGeometry.variantKeyFor(587, 82), '587-surah82');
-    expect(await AyahPageGeometry.variantKeyFor(591, 86), '591-surah86');
-    expect(await AyahPageGeometry.variantKeyFor(603, 109), '603-surah109');
-    expect(await AyahPageGeometry.variantKeyFor(604, 112), '604-surah112');
-    // Mid-page starts keep the full page.
-    expect(await AyahPageGeometry.variantKeyFor(267, 16), isNull);
-    expect(await AyahPageGeometry.variantKeyFor(106, 5), isNull);
-    expect(await AyahPageGeometry.variantKeyFor(566, 69), isNull);
-    // Surahs continuing from the previous page also keep the full page, even
-    // when their crop happens to start at the top (page 566 surah 68).
-    expect(await AyahPageGeometry.variantKeyFor(106, 4), isNull);
-    expect(await AyahPageGeometry.variantKeyFor(267, 15), isNull);
-    expect(await AyahPageGeometry.variantKeyFor(566, 68), isNull);
-    expect(await AyahPageGeometry.variantKeyFor(106, 6), isNull);
-    expect(await AyahPageGeometry.variantKeyFor(1, 1), isNull);
-  });
-
-  test('audits every surah variant against its page-start data', () async {
-    final viewBoxes = jsonDecode(
-            File('assets/warsh_json/viewboxes.json').readAsStringSync())
-        as Map<String, dynamic>;
-    final chapters =
-        jsonDecode(File('assets/chapters.json').readAsStringSync())
-            as List<dynamic>;
-    final startPage = <int, int>{
-      for (final raw in chapters)
-        (raw as Map<String, dynamic>)['id'] as int:
-            raw['page'] as int,
-    };
-
-    var variants = 0;
-    var used = 0;
-    for (final entry in viewBoxes.entries) {
-      final match = RegExp(r'^(\d{3})-surah(\d+)$').firstMatch(entry.key);
-      if (match == null) continue;
-      variants++;
-      final page = int.parse(match.group(1)!);
-      final surah = int.parse(match.group(2)!);
-      final top = (entry.value as List<dynamic>)[1] as num;
-      final startsOnPage = startPage[surah] == page;
-      final expected = top <= 1 && startsOnPage;
-      expect(
-        await AyahPageGeometry.variantKeyFor(page, surah),
-        expected ? entry.key : isNull,
-        reason: '${entry.key} top=$top startsOnPage=$startsOnPage',
-      );
-      if (expected) used++;
-    }
-    expect(variants, 118);
-    expect(used, 6);
-  });
-
-  test('all compiled surah variant display assets are present', () async {
+  test('viewBoxes.json contains only the 604 full-page keys', () async {
     final decoded = jsonDecode(
       await rootBundle.loadString('assets/warsh_json/viewboxes.json'),
     ) as Map<String, dynamic>;
-    final keys = decoded.keys.where((key) => key.contains('-surah')).toList();
-    expect(keys, hasLength(118));
-    for (final key in keys) {
-      final asset = File('assets/azrak/$key.svg.vec');
-      expect(asset.existsSync(), isTrue,
-          reason: 'missing compiled display asset for $key');
-      expect(asset.lengthSync(), greaterThan(0),
-          reason: 'empty compiled display asset for $key');
+    expect(decoded.keys.every((key) => RegExp(r'^\d{3}$').hasMatch(key)), isTrue,
+        reason: 'no surah-cropped variant keys should remain');
+    expect(decoded, hasLength(pageCount));
+
+    for (var page = 1; page <= pageCount; page++) {
+      final key = page.toString().padLeft(3, '0');
+      expect(decoded.containsKey(key), isTrue, reason: 'missing viewBox for $key');
     }
+  });
+
+  test('no surah-cropped variant assets remain', () {
+    final vecs = Directory('assets/azrak')
+        .listSync()
+        .whereType<File>()
+        .where((file) => file.path.contains('-surah'))
+        .toList();
+    expect(vecs, isEmpty, reason: 'surah-cropped .svg.vec files should be pruned');
+
+    final jsonFiles = Directory('assets/warsh_json')
+        .listSync()
+        .whereType<File>()
+        .where((file) => file.path.contains('-surah'))
+        .toList();
+    expect(jsonFiles, isEmpty,
+        reason: 'surah-cropped JSON hit layers should be pruned');
   });
 
   test('parses both upstream polygon encodings', () {

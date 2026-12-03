@@ -1,8 +1,6 @@
-import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_graphics_codec/vector_graphics_codec.dart';
 
@@ -201,38 +199,6 @@ void main() {
           reason: 'page $page decoded without paths');
       expect(stats.draws, greaterThan(0),
           reason: 'page $page decoded without draw commands');
-    }
-  });
-
-  test('all compiled surah variants decode with the vector graphics codec',
-      () async {
-    const codec = VectorGraphicsCodec();
-    final decoded = jsonDecode(
-      await rootBundle.loadString('assets/warsh_json/viewboxes.json'),
-    ) as Map<String, dynamic>;
-    final keys = decoded.keys.where((key) => key.contains('-surah')).toList();
-
-    for (final key in keys) {
-      final file = File('assets/azrak/$key.svg.vec');
-      expect(file.existsSync(), isTrue,
-          reason: 'missing compiled variant display asset for $key');
-
-      final stats = _DecodeStats();
-      final response = codec.decode(
-        ByteData.sublistView(file.readAsBytesSync()),
-        stats,
-      );
-
-      expect(response.complete, isTrue,
-          reason: '$key did not decode completely');
-      expect(stats.width, greaterThan(0),
-          reason: '$key decoded without a width');
-      expect(stats.height, greaterThan(0),
-          reason: '$key decoded without a height');
-      expect(stats.paths, greaterThan(0),
-          reason: '$key decoded without paths');
-      expect(stats.draws, greaterThan(0),
-          reason: '$key decoded without draw commands');
     }
   });
 }

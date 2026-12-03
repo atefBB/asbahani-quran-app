@@ -104,7 +104,7 @@ void main() {
     expect(find.text('3'), findsOneWidget);
   });
 
-  testWidgets('surah tiles report the surah for variant selection', (tester) async {
+  testWidgets('surah tiles report the surah and page for navigation', (tester) async {
     QuranMenuEntry? selected;
     final pageController = PageController();
     addTearDown(pageController.dispose);
