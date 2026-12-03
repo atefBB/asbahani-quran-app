@@ -8,12 +8,12 @@ That commit is important: older revisions have `surahNumber: 0` / `ayahNumber: 0
 in most per-page JSON files.
 
 - `001.json` … `604.json` — ayah polygons for the 604 base pages.
-- `NNN-surahX.json` — surah-specific page variants (54 shared pages), used when
-  the reader jumps to a surah/ayah on one of those pages. Their display SVGs are
-  compiled into `assets/azrak/NNN-surahX.svg.vec`.
-- `surah.json`, `markers.json` — surah index and medallion centres (not yet used).
-- `viewboxes.json` — generated locally from `assets/azrak/*.svg` and the upstream
-  variant SVGs; keeps the exact viewBox each page is rendered with.
+- `surah.json` — upstream surah index (not yet used).
+- `viewboxes.json` — generated locally from `assets/azrak/*.svg`; keeps the
+  exact viewBox each full page is rendered with.
+
+Surah-specific `NNN-surahX.json` variants and `markers.json` were removed: every
+surah or ayah jump now shows the full mushaf page.
 
 Polygon/metadata contribution is CC0 1.0 upstream; KFQC page artwork is free
 for digital use. See upstream `NOTICE.md` for full terms.
