@@ -15,25 +15,28 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **189,847,717 bytes / 181.1 MB**
   - `app-armeabi-v7a-release.apk`: **187,309,573 bytes / 178.6 MB**
   - `app-x86_64-release.apk`: **191,321,239 bytes / 182.5 MB**
-- Latest code: same as tag plus this release-record doc commit.
-- `assets/azrak` is 166 MB instead of 316 MB. Browser diffs vs full precision:
-  page 300 mean channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1×,
-  0.91–1.06/255 (2.30% >8) at 3×; `106-surah5` variant 0.65–0.76/255 (2.65%
-  >8) at 1× and 0.53–0.62/255 (1.47% >8) at 3×. All 722 assets decode and the
+- Latest code: same as tag plus the unshipped full-page change.
+- `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
+  variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
+  channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
+  (2.30% >8) at 3×. All 604 full-page assets decode and the
   vector/geometry/prefetch tests pass.
+- Playwright sweep over all **604 pages**: every page loaded its
+  `NNN.svg.vec`, rendered non-blank (ink coverage 8.4–15.5%) and made **zero**
+  `-surah` asset requests.
 - Each split APK grew ~0.05–0.07 MB vs `v1.15.0-beta` (universal +0.18 MB) from
   the new error-state code.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 53/53 passing
+- `flutter test`: 50/50 passing
 - Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
-  full 604-page source set plus 118 surah variants are in the private
-  `asbahani-azrak-raw-svgs` repo.
+  full 604-page source set (plus the now-unused surah variants) remain in the
+  private `asbahani-azrak-raw-svgs` repo.
 
-The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 722
-compiled Warsh `.svg.vec` pages (604 full pages plus 118 surah-cropped
-variants). The ayah hit layer comes from vendored `assets/warsh_json/`, not
+The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
+compiled Warsh `.svg.vec` full pages. Every surah or ayah jump shows the full
+mushaf page. The ayah hit layer comes from vendored `assets/warsh_json/`, not
 from parsing the SVGs.
 
 ## Size background
@@ -152,6 +155,19 @@ remains off: it renders nearly blank in browser parity checks.
   remains unused. `flutter analyze` clean, `flutter test` 52/52, web release
   build succeeds; browser-verified variant load, long-press highlight and
   full-page return. Committed as `79327e7` and tagged `v1.21.0-beta`.
+- `[done]` Always show the full mushaf page (unreleased). Removed the variant
+  state, rendering, hit-testing and `صفحة كاملة` chip; `_focusSurah` now jumps
+  to the base page and highlights with base-page geometry only. Pruned all 118
+  `assets/azrak/NNN-surahX.svg.vec`, 118 `assets/warsh_json/NNN-surahX.json`
+  and the unused `markers.json`; `viewboxes.json` now has exactly 604 page
+  keys. Updated `tool/compile_azrak_svgs.dart`, `README.md`,
+  `docs/ayah-bookmarking.md`, `assets/warsh_json/README.md` and the tests.
+  `flutter analyze` clean, `flutter test` 50/50 and `flutter build web
+  --release` succeeds. Playwright sweep: all 604 pages loaded their
+  `.svg.vec`, rendered non-blank (coverage 8.4–15.5%) and requested no
+  `-surah` asset. Screenshots for 566→surah 69 and 587→surah 82 are
+  pixel-identical to the full-page load; 566/68:43 and 604/112:1 differ only
+  by the ayah highlight. Release approval pending.
 
 ### 6. Maintainability — `[done]` (refactor/README part)
 
@@ -352,3 +368,14 @@ remains off: it renders nearly blank in browser parity checks.
   `3660e79` / `c906891`, pushed, and tagged `v1.24.0-beta`; CI run
   `46914765216` succeeded and published four signed APKs byte-identical to
   `v1.23.0-beta`.
+- 2026-12-03: Product decision to always show the full mushaf page. Removed
+  surah-variant selection and rendering (`variantKeyFor`, `QuranPageImage`
+  variant fields, `_activeVariantKey`/geometry, the `صفحة كاملة` chip and
+  variant hit-testing). `_focusSurah` jumps to the base page and uses base-page
+  geometry for the ayah highlight. Pruned 118 variant `.svg.vec` files, 118
+  variant JSON hit layers and `markers.json`; `assets/azrak` dropped from
+  166 MB to 138 MB and `viewboxes.json` from 722 to 604 keys. Updated the
+  compile tool, README, docs and tests (`flutter analyze` clean, 50/50).
+  Verified in the browser with a full 604-page Playwright sweep (0 failures,
+  no `-surah` requests, ink coverage 8.4–15.5%) plus targeted jumps. Unreleased
+  pending approval.

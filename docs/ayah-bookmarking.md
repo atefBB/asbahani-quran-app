@@ -36,15 +36,15 @@ it produces much smaller files but renders page 300 almost blank in the
 browser. The verified non-tessellated full-page output was 262 MB versus 329 MB
 of raw SVG, and was pixel-identical to the raw SVG for page 300.
 
-The artifact repo also holds 118 upstream `NNN-surahX.svg` variants under
-`variants/`. The tool compiles them into `assets/azrak/NNN-surahX.svg.vec`
-alongside the 604 full pages (722 files, 316 MB). Their `viewBox` values are
-already recorded in `assets/warsh_json/viewboxes.json`, so the variant hit layer
-and the cropped artwork use the same coordinate space.
+The upstream artifact repo also holds `NNN-surahX.svg` variants, but the app
+no longer bundles or uses them: every surah or ayah jump shows the full mushaf
+page. `assets/azrak/` therefore contains exactly 604 compiled `.svg.vec`
+files, and `assets/warsh_json/viewboxes.json` contains exactly 604 page keys
+(the 118 variant keys and their `.vec`/JSON assets have been pruned).
 
 The raw SVGs live under `test/fixtures/` so they remain available for parity
-tests without being bundled into the app. `lib/screens/quran_page.dart` renders
-the compiled assets through `vector_graphics`' `AssetBytesLoader` and
+tests without being bundled into the app. `lib/widgets/quran_page_image.dart`
+renders the compiled assets through `vector_graphics`' `AssetBytesLoader` and
 `createCompatVectorGraphic`.
 
 The polygons themselves are CC0; the KFQC page artwork is free for digital
@@ -96,16 +96,20 @@ test over every subpath of every ayah on the page.
   - `AyahPageGeometry.parsePolygon(...)` — handles both upstream encodings.
   - `AyahGeometry.contains` / `findAt` — point-in-polygon hit-testing.
   - `pathFor` / `AyahHighlightPainter` — screen-space highlight overlay.
+- `lib/widgets/quran_page_image.dart`
+  - `QuranPageImage` renders the compiled full page through `vector_graphics`
+    and wraps it with a `GestureDetector` that fires `onLongPressStart` (only
+    for azrak pages; PNG asbahani pages skip the handler because they carry no
+    matching polygons).
+  - `_vectorPicture(...)` loads the compiled `.svg.vec` asset and draws the
+    optional `AyahHighlightPainter` overlay.
 - `lib/screens/quran_page.dart`
-  - `_vectorPicture(...)` loads compiled `.svg.vec` assets through
-    `vector_graphics`.
-  - `_imageWidget(...)` wraps the compiled page with a `GestureDetector` that
-    fires `onLongPressStart` (only for azrak pages; PNG asbahani pages skip
-    the handler because they carry no matching polygons).
-  - `_handleAyahLongPress(page, localPosition, size)` — maps the position and
-    toggles the bookmark.
+  - `_handleAyahLongPress(page, localPosition, size)` — maps the position with
+    the base-page viewBox and toggles the bookmark.
   - `_toggleAyahBookmark(surah, ayah)` — persists and shows a snack bar.
-  - `_bookmarksTab(...)` — lists page bookmarks and ayah bookmarks.
+  - `BookmarksTab` — lists page bookmarks and ayah bookmarks.
+  - `_focusSurah(page, surah, ayah: ...)` — jumps to the full page and sets the
+    highlight using the base-page geometry.
 
 ## Storage
 
@@ -134,24 +138,22 @@ hit layer for neighbouring pages. Both caches are per-session only.
 - Short taps still open the menu; tap vs. long-press do not conflict.
 - Long-press on spaces with no ayah polygon does nothing.
 - In the asbahani way there are no matching polygons, so long-press is a no-op.
-- Jumping to a surah or bookmarked/search-result ayah on a shared azrak page
-  (54 pages have 118 variants) shows that surah's cropped variant instead of the
-  full page, with the matching hit layer and highlight. The variant is
-  letterboxed to its `viewBox`, never stretched. A `صفحة كاملة` chip returns to
-  the full page; swiping away also clears the variant. Juz/hizb and plain page
-  jumps keep the full page.
+- Jumping to a surah or bookmarked/search-result ayah always shows the full
+  mushaf page. The base-page hit layer keeps the ayah highlight aligned; no
+  cropped variant, letterboxing or `صفحة كاملة` chip is involved. Juz/hizb and
+  plain page jumps also keep the full page.
 
 ## Tests
 
 `test/ayah_geometry_test.dart` verifies that the vendored JSON produces the
 same ayah identities, polygons and viewBox as the raw SVGs in
 `test/fixtures/azrak/` on pages 1, 2, 3, 15, 106, 300 and 604, checks that all
-604 compiled full-page assets and all 118 compiled variant assets exist, and
-covers the hit-test, highlight and variant-key lookup tests.
-`test/vector_assets_test.dart` decodes every compiled asset through the vector
-graphics codec, including the variants.
+604 compiled full-page assets exist, that `viewboxes.json` has only the 604
+base-page keys and that no surah-cropped assets remain, and covers hit-testing
+and highlight mapping.
+`test/vector_assets_test.dart` decodes every compiled full-page asset through
+the vector graphics codec.
 
 ## Future work
 
-- Use `assets/warsh_json/markers.json` for medallion-centred highlights.
 - Add Hafs/KFQC polygons if verse taps are wanted on the Asbahani PNG pages.

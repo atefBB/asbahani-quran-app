@@ -127,7 +127,7 @@ lib/
 
 assets/
 ├── quran_pages/          # Asbahani page images (604 PNGs)
-├── azrak/                # Warsh via Al-Azraq pages (604 full + 118 surah-cropped .svg.vec files)
+├── azrak/                # Warsh via Al-Azraq pages (604 full-page .svg.vec files)
 ├── quran.json            # Complete Quran text with metadata
 ├── chapters.json         # 114 surahs with names, verse counts, page numbers
 ├── quran-pages-index.json # Ayah ranges for each page
@@ -156,7 +156,7 @@ assets/
 | `package_rename` | Sets the Android package name |
 
 ### Assets
-- **Page Assets**: 604 PNG pages (Asbahani) and 722 compiled `.svg.vec` pages for Warsh via Al-Azraq (604 full pages plus 118 surah-cropped variants)
+- **Page Assets**: 604 PNG pages (Asbahani) and 604 compiled full-page `.svg.vec` pages for Warsh via Al-Azraq
 - **Quran Text**: JSON with 6,236 ayahs in Uthmani and Emlaei scripts
 - **Chapters**: Complete surah metadata in Arabic, English, and French
 
