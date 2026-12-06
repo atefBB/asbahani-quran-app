@@ -16,7 +16,7 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **172,226,703 bytes / 164.2 MB**
   - `app-armeabi-v7a-release.apk`: **169,688,559 bytes / 161.8 MB**
   - `app-x86_64-release.apk`: **173,700,225 bytes / 165.7 MB**
-- Latest code: same as tag plus this release-record doc commit.
+- Latest code: same as tag plus documentation commits.
 - `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
   variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
@@ -89,13 +89,14 @@ the split APKs).
 `useHalfPrecisionControlPoints: true` in `tool/compile_azrak_svgs.dart` cuts
 azrak from 209.6 MB to ~82 MB deflated. Earlier pixel sampling projected a
 ~212 MB APK; the measured universal APK is 222,991,795 B (223.0 MB), a
-152.0 MB / 40.5% reduction. The 118 surah variants are recompiled too. The user
-approved shipping after a browser comparison against full precision: page 300
-and the `106-surah5` variant stay legible at 1× and 3×, with mean channel
-deltas under 1.4/255 (glyph-edge anti-aliasing only). All 722 assets decode
-with `VectorGraphicsCodec`; `flutter test test/vector_assets_test.dart
-test/ayah_geometry_test.dart test/page_prefetch_test.dart` is 15/15. Tessellation
-remains off: it renders nearly blank in browser parity checks.
+152.0 MB / 40.5% reduction. At the time the 118 surah variants were recompiled
+too; they were pruned in `v1.25.0-beta` when the reader moved to full pages
+only. The user approved shipping after a browser comparison against full
+precision: page 300 and the `106-surah5` variant stay legible at 1× and 3×,
+with mean channel deltas under 1.4/255 (glyph-edge anti-aliasing only). All
+722 assets decoded at the time; `flutter test test/vector_assets_test.dart
+test/ayah_geometry_test.dart test/page_prefetch_test.dart` is 15/15.
+Tessellation remains off: it renders nearly blank in browser parity checks.
 
 ### 4. Build/release reliability — `[done]`
 
@@ -126,7 +127,7 @@ remains off: it renders nearly blank in browser parity checks.
   Tag-triggered workflows use the file at the tag, so the first build using the
   new versions was `v1.17.0-beta` (CI run `46377330243` succeeded).
 
-### 5. Runtime/UX — `[in progress]`
+### 5. Runtime/UX — `[done]`
 
 - `[done]` Prefetch now has one path per page type: `PagePrefetchController`
   uses Flutter's image cache for PNG pages and an invisible `VectorGraphic`
@@ -146,17 +147,18 @@ remains off: it renders nearly blank in browser parity checks.
   the last menu tab (`AppPreferences.keepAwake`); startup and the toggle share
   the same preference and ignore unsupported platforms.
 - `[done]` Surah-specific hit layers: implemented and shipped the approved
-  on-jump UX. Jumping to a surah or bookmarked/search-result ayah on a shared
-  azrak page now shows that surah's cropped `NNN-surahX.svg.vec` variant,
-  letterboxed to its viewBox, with its matching `NNN-surahX.json` hit layer
-  and highlight. A `صفحة كاملة` chip returns to the full page; swiping away
-  clears the variant. The 118 upstream variant SVGs are compiled into
-  `assets/azrak/` (722 files / 316 MB total) and the raw sources live under
-  `variants/` in the private artifact repo (commit `2af167f`). `markers.json`
-  remains unused. `flutter analyze` clean, `flutter test` 52/52, web release
-  build succeeds; browser-verified variant load, long-press highlight and
-  full-page return. Committed as `79327e7` and tagged `v1.21.0-beta`.
-- `[done]` Always show the full mushaf page (unreleased). Removed the variant
+  on-jump UX in `v1.21.0-beta` (superseded by the full-page change below).
+  Jumping to a surah or bookmarked/search-result ayah on a shared azrak page
+  then showed that surah's cropped `NNN-surahX.svg.vec` variant, letterboxed
+  to its viewBox, with its matching `NNN-surahX.json` hit layer and highlight.
+  A `صفحة كاملة` chip returned to the full page; swiping away cleared the
+  variant. The 118 upstream variant SVGs were compiled into `assets/azrak/`
+  (722 files / 316 MB total) and the raw sources live under `variants/` in
+  the private artifact repo (commit `2af167f`). `markers.json` was unused.
+  `flutter analyze` clean, `flutter test` 52/52, web release build succeeded;
+  browser-verified variant load, long-press highlight and full-page return.
+  Committed as `79327e7` and tagged `v1.21.0-beta`.
+- `[done]` Always show the full mushaf page (`v1.25.0-beta`). Removed the variant
   state, rendering, hit-testing and `صفحة كاملة` chip; `_focusSurah` now jumps
   to the base page and highlights with base-page geometry only. Pruned all 118
   `assets/azrak/NNN-surahX.svg.vec`, 118 `assets/warsh_json/NNN-surahX.json`
