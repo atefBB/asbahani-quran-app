@@ -300,17 +300,15 @@ Plan:
 
 ### 13. Larger features under consideration — `[open]` (not scheduled)
 
-- Audio recitation: optional downloads or streaming, repeat and follow-along
-  highlighting; needs network permission, storage management and audio
-  licensing.
-- Translation/tafsir panel with licensed content, surfaced through the ayah
-  actions from item 9.
 - Ayah hit layers for the Asbahani pages if the source geometry can be
   generated locally.
 - Accessibility (semantics, larger tap targets, contrast) and English/French
   UI; chapter metadata already has English/French names.
 - Revisit a lite flavor or on-demand mushaf packs only if WebP/AVIF conversion
   does not reduce the install enough.
+- `[declined]` Audio recitation, translation and tafsir are out of scope. The
+  user explicitly excluded them; keep this a focused offline mushaf reader and
+  do not propose them again.
 
 ## Change log
 
@@ -488,3 +486,6 @@ Plan:
   measurement and acceptance steps in backlog item 7. Also recorded bookmark,
   search/ayah-action, reading-comfort, release-versioning, progress and
   larger-feature follow-ups. No code or release yet.
+- 2026-12-06: Product scope tightened: audio recitation, translation and tafsir
+  are marked `[declined]` in backlog item 13. The app stays a focused offline
+  mushaf reader.
