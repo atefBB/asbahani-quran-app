@@ -22,8 +22,9 @@ starts or finishes.
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
   (2.30% >8) at 3×. All 604 full-page assets decode and the
   vector/geometry/prefetch tests pass.
-- `assets/quran_pages` is 66 MB of 604 Asbahani PNGs. Converting these to
-  WebP/AVIF is the next size target (backlog item 7), not yet started.
+- `assets/quran_pages` is 604 PNGs (67,569,671 B). A full 604-page WebP
+  lossless trial produced 49,018,502 B (72.55%, every pixel identical);
+  the conversion has not been applied yet (backlog item 7).
 - Playwright sweep over all **604 pages**: every page loaded its
   `NNN.svg.vec`, rendered non-blank (ink coverage 8.4–15.5%) and made **zero**
   `-surah` asset requests.
@@ -217,29 +218,34 @@ Tessellation remains off: it renders nearly blank in browser parity checks.
   sources live. No history rewrite or Git LFS was done, so older clones still
   carry the blobs in `.git` (~693 MB).
 
-### 7. Convert Asbahani PNGs to WebP/AVIF — `[open]`
+### 7. Convert Asbahani PNGs to WebP/AVIF — `[in progress]`
 
 Decision: keep both mushaf styles bundled and convert the 604 Asbahani page
-PNGs (`assets/quran_pages/`, 66 MB) to **WebP**, with **AVIF** considered only
-if it decodes reliably on Android, iOS and Flutter web. This is preferred over
-a lite flavor or downloadable page packs because it keeps the current
-fully-offline, two-mushaf install and avoids a second release matrix. The arm64
-APK is still 164.2 MB.
+PNGs (`assets/quran_pages/`) to **WebP lossless**, quality 100, method 4.
+**AVIF is rejected** by the measurement below. This is preferred over a lite
+flavor or downloadable page packs because it keeps the current fully-offline,
+two-mushaf install and avoids a second release matrix. The arm64 APK is still
+164.2 MB until the assets are swapped and rebuilt.
 
-Plan:
+Measurement (2026-12-06, all 604 pages, Pillow 13/libwebp, 12 workers):
 
-- Convert representative pages (1, 300, 604) to lossless and high-quality
-  lossy WebP, compare encoded size and pixel deltas at 1×/3×, then verify
-  `Image.asset` decoding in the Android build and the browser before converting
-  all 604 pages.
-- Pick the smallest quality that keeps glyph edges clean. Do not switch to
-  AVIF unless the same pages render on every shipped platform; Flutter/OS
-  decoder support is the gating factor.
-- Update the `QuranPageImage` asset path, the `pubspec.yaml` asset glob, page
-  asset tests and README, and leave a repeatable conversion note/tool.
-- Acceptance: all 604 pages decode and render non-blank, browser screenshots
-  match the PNG baseline, and the APK delta is measured and recorded here. No
-  release until the result is reviewed and approved.
+- PNG baseline: **67,569,671 B**.
+- WebP lossless, quality 100, method 4: **49,018,502 B (72.55%)**, saving
+  **18,551,169 B**; all 604 decoded images are pixel-identical to the PNGs.
+- WebP lossless method 6: 48,767,646 B, only **250,856 B** smaller than method
+  4 but about 9× slower; not worth the extra encoding time.
+- AVIF 4:4:4 at quality 90 / 85 / 80: 98.38% / 89.84% / 85.25% of PNG. All
+  were larger than WebP lossless and lossy, so AVIF is out.
+- Three pages (4, 6, 98) are a combined 2,434 B larger as WebP; negligible.
+
+Remaining work:
+
+- Replace the 604 PNGs with WebP, update the `QuranPageImage` asset path, the
+  `pubspec.yaml` asset glob, page asset tests and README, and leave a
+  repeatable conversion note/tool.
+- Verify Android and browser decoding, the 604-page sweep and glyph quality.
+- Build the APK, record the actual delta here, and do not release until the
+  result is reviewed and approved.
 
 ### 8. Bookmark repair — `[open]`
 
@@ -489,3 +495,8 @@ Plan:
 - 2026-12-06: Product scope tightened: audio recitation, translation and tafsir
   are marked `[declined]` in backlog item 13. The app stays a focused offline
   mushaf reader.
+- 2026-12-06: Item 7 measurement across all 604 pages: WebP lossless quality
+  100/method 4 is 49,018,502 B vs 67,569,671 B PNG (72.55%, every pixel
+  identical). Method 6 saved only 250,856 B more and was 9× slower. AVIF
+  q90/q85/q80 4:4:4 was 98.38%/89.84%/85.25% of PNG, so AVIF is rejected.
+  Assets and code are unchanged; actual APK delta still needs a build.
