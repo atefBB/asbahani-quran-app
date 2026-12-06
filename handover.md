@@ -22,6 +22,8 @@ starts or finishes.
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
   (2.30% >8) at 3×. All 604 full-page assets decode and the
   vector/geometry/prefetch tests pass.
+- `assets/quran_pages` is 66 MB of 604 Asbahani PNGs. Converting these to
+  WebP/AVIF is the next size target (backlog item 7), not yet started.
 - Playwright sweep over all **604 pages**: every page loaded its
   `NNN.svg.vec`, rendered non-blank (ink coverage 8.4–15.5%) and made **zero**
   `-surah` asset requests.
@@ -215,6 +217,101 @@ Tessellation remains off: it renders nearly blank in browser parity checks.
   sources live. No history rewrite or Git LFS was done, so older clones still
   carry the blobs in `.git` (~693 MB).
 
+### 7. Convert Asbahani PNGs to WebP/AVIF — `[open]`
+
+Decision: keep both mushaf styles bundled and convert the 604 Asbahani page
+PNGs (`assets/quran_pages/`, 66 MB) to **WebP**, with **AVIF** considered only
+if it decodes reliably on Android, iOS and Flutter web. This is preferred over
+a lite flavor or downloadable page packs because it keeps the current
+fully-offline, two-mushaf install and avoids a second release matrix. The arm64
+APK is still 164.2 MB.
+
+Plan:
+
+- Convert representative pages (1, 300, 604) to lossless and high-quality
+  lossy WebP, compare encoded size and pixel deltas at 1×/3×, then verify
+  `Image.asset` decoding in the Android build and the browser before converting
+  all 604 pages.
+- Pick the smallest quality that keeps glyph edges clean. Do not switch to
+  AVIF unless the same pages render on every shipped platform; Flutter/OS
+  decoder support is the gating factor.
+- Update the `QuranPageImage` asset path, the `pubspec.yaml` asset glob, page
+  asset tests and README, and leave a repeatable conversion note/tool.
+- Acceptance: all 604 pages decode and render non-blank, browser screenshots
+  match the PNG baseline, and the APK delta is measured and recorded here. No
+  release until the result is reviewed and approved.
+
+### 8. Bookmark repair — `[open]`
+
+- Page bookmarks can be loaded, imported, exported and listed, but there is no
+  way to create one in the app, and imported page bookmarks cannot be deleted.
+  Add a page-bookmark toggle (for example long-press the page number or add a
+  bookmark action to the menu) plus delete with confirmation in the bookmarks
+  tab.
+- Add delete for ayah bookmarks from the list; today removal requires
+  long-pressing the exact ayah on a Warsh page.
+- Keep the stored `page` and `surah:ayah` shapes compatible with existing
+  export/import files. Labels, notes or collections can follow later.
+- Add tests for create, remove, persistence and export/import round trips.
+
+### 9. Search and ayah actions — `[open]`
+
+- Debounce search and keep result state local instead of calling `setState` on
+  the whole reader for every keystroke; show the result count and a clear
+  action.
+- Add bookmark, copy and share actions to search results and bookmarked ayahs.
+- The default Asbahani PNG pages have no ayah geometry. After a search or
+  bookmark jump there, show an ayah detail card (text, surah:ayah, page) so the
+  user still gets context. Long-press ayah bookmarking stays Warsh-only until
+  Asbahani hit layers exist.
+- Reuse the existing bookmark keys so actions stay compatible with export and
+  import.
+
+### 10. Reading comfort and settings — `[open]`
+
+- Add a night/dim overlay for both mushafs, remembered in preferences. The
+  Asbahani PNGs have a baked white background, so this needs an overlay or
+  colour filter rather than a page tint.
+- Mark the active mushaf in the settings list and add an About section with the
+  version, content sources, waqf notice and repository link.
+- Consider left/right tap zones for page turns and a true two-page spread in
+  landscape on tablets, while preserving the current swipe and focus-mode
+  behaviour.
+
+### 11. Release engineering — `[open]`
+
+- Every APK currently reports `1.0.0` / `versionCode 1` because `pubspec.yaml`
+  and CI do not derive the version from the release tag. Before any Play Store
+  AAB, pass `--build-name` and a monotonically increasing `--build-number`
+  derived from `vX.Y.Z[-beta]`, and verify with `aapt dump badging`.
+- Add an AAB build/upload path for Play while keeping the GitHub split APKs.
+- Run analyze, tests and a web build on pushes to the working branches, not
+  only pull requests.
+- Add a Play privacy policy, listing and data-safety checklist if publishing
+  there.
+
+### 12. Reading progress and khatmah — `[open]`
+
+- Add a daily reading target, juz/hizb progress, completion tracking and a
+  resume prompt.
+- Extend backup beyond bookmarks to include last page, mushaf style and reader
+  settings, with a versioned import format.
+- Keep progress local-only and keep the offline guarantee.
+
+### 13. Larger features under consideration — `[open]` (not scheduled)
+
+- Audio recitation: optional downloads or streaming, repeat and follow-along
+  highlighting; needs network permission, storage management and audio
+  licensing.
+- Translation/tafsir panel with licensed content, surfaced through the ayah
+  actions from item 9.
+- Ayah hit layers for the Asbahani pages if the source geometry can be
+  generated locally.
+- Accessibility (semantics, larger tap targets, contrast) and English/French
+  UI; chapter metadata already has English/French names.
+- Revisit a lite flavor or on-demand mushaf packs only if WebP/AVIF conversion
+  does not reduce the install enough.
+
 ## Change log
 
 - 2026-11-24: Created this handover with the size investigation and backlog.
@@ -385,3 +482,9 @@ Tessellation remains off: it renders nearly blank in browser parity checks.
   no `-surah` requests, ink coverage 8.4–15.5%) plus targeted jumps. Pushed and
   tagged `v1.25.0-beta`; CI run `47129855579` succeeded, four signed APKs
   published, 16.8 MB smaller per ABI than `v1.24.0-beta`.
+- 2026-12-06: Recorded the next improvement backlog. For install size, chose
+  converting the 604 Asbahani PNGs to WebP (AVIF only after decoder
+  verification) instead of a lite flavor or downloadable packs; scoped the
+  measurement and acceptance steps in backlog item 7. Also recorded bookmark,
+  search/ayah-action, reading-comfort, release-versioning, progress and
+  larger-feature follow-ups. No code or release yet.
