@@ -4,7 +4,7 @@ import 'package:vector_graphics/vector_graphics_compat.dart';
 
 /// Warms the pages next to the one being read.
 ///
-/// There is one cache path per page type: Flutter's image cache for the PNG
+/// There is one cache path per page type: Flutter's image cache for the WebP
 /// mushaf, and vector_graphics' decoded-picture cache for the compiled Warsh
 /// pages. The latter is populated by mounting a tiny invisible [VectorGraphic]
 /// with the same loader used by the real page, so the picture decoded here is
@@ -42,7 +42,7 @@ class PagePrefetchController {
     if (!azrak && context != null) {
       for (final neighbor in neighbors) {
         precacheImage(
-          AssetImage('assets/quran_pages/$neighbor.png'),
+          AssetImage('assets/quran_pages/$neighbor.webp'),
           context,
         );
       }

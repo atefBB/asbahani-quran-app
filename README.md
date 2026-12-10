@@ -122,11 +122,11 @@ lib/
 │   ├── quran_screen.dart       # MaterialApp with Arabic theming and fonts
 │   └── quran_tabs.dart         # Search, bookmarks and settings tabs
 └── widgets/
-    ├── quran_page_image.dart   # PNG/vector page rendering and ayah overlay
+    ├── quran_page_image.dart   # WebP/vector page rendering and ayah overlay
     └── reader_chrome.dart      # Header, footer and focus-mode chrome
 
 assets/
-├── quran_pages/          # Asbahani page images (604 PNGs)
+├── quran_pages/          # Asbahani page images (604 lossless WebPs)
 ├── azrak/                # Warsh via Al-Azraq pages (604 full-page .svg.vec files)
 ├── quran.json            # Complete Quran text with metadata
 ├── chapters.json         # 114 surahs with names, verse counts, page numbers
@@ -156,7 +156,7 @@ assets/
 | `package_rename` | Sets the Android package name |
 
 ### Assets
-- **Page Assets**: 604 PNG pages (Asbahani) and 604 compiled full-page `.svg.vec` pages for Warsh via Al-Azraq
+- **Page Assets**: 604 lossless WebP pages (Asbahani) and 604 compiled full-page `.svg.vec` pages for Warsh via Al-Azraq. The WebPs are pixel-identical to the original PNGs and are regenerated with `tool/convert_asbahani_pages.py`.
 - **Quran Text**: JSON with 6,236 ayahs in Uthmani and Emlaei scripts
 - **Chapters**: Complete surah metadata in Arabic, English, and French
 

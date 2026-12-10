@@ -99,7 +99,7 @@ test over every subpath of every ayah on the page.
 - `lib/widgets/quran_page_image.dart`
   - `QuranPageImage` renders the compiled full page through `vector_graphics`
     and wraps it with a `GestureDetector` that fires `onLongPressStart` (only
-    for azrak pages; PNG asbahani pages skip the handler because they carry no
+    for azrak pages; WebP asbahani pages skip the handler because they carry no
     matching polygons).
   - `_vectorPicture(...)` loads the compiled `.svg.vec` asset and draws the
     optional `AyahHighlightPainter` overlay.
@@ -156,4 +156,4 @@ the vector graphics codec.
 
 ## Future work
 
-- Add Hafs/KFQC polygons if verse taps are wanted on the Asbahani PNG pages.
+- Add Hafs/KFQC polygons if verse taps are wanted on the Asbahani WebP pages.

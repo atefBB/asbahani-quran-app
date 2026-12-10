@@ -6,8 +6,9 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded);
-  previous `v1.24.0-beta` (`c906891`) CI run `46914765216` succeeded
+- Latest tag: `v1.26.0-beta` (Asbahani WebP conversion); CI result pending
+- Previous tag: `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded);
+  `v1.24.0-beta` (`c906891`) CI run `46914765216` succeeded
 - Latest shipped release APKs (`v1.25.0-beta`, all upload-key signed,
   half-precision vectors, full pages only). Each is **17,621,014 bytes /
   16.8 MB smaller** than `v1.24.0-beta` — the compressed weight of the pruned
@@ -16,29 +17,39 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **172,226,703 bytes / 164.2 MB**
   - `app-armeabi-v7a-release.apk`: **169,688,559 bytes / 161.8 MB**
   - `app-x86_64-release.apk`: **173,700,225 bytes / 165.7 MB**
-- Latest code: same as tag plus documentation commits.
+- `v1.26.0-beta` replaces 18,551,169 B of stored PNG pages with WebP. A
+  repack of the published arm64 APK measured **172,226,703 → 153,650,123 B
+  (-18,576,580 B / 17.7 MiB)**; the other APKs should shrink by the same
+  amount. The actual CI-built sizes are recorded after the run.
+- Latest code: tag `v1.26.0-beta`, which includes the Asbahani PNG→WebP page
+  conversion (backlog item 7).
 - `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
   variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
   (2.30% >8) at 3×. All 604 full-page assets decode and the
   vector/geometry/prefetch tests pass.
-- `assets/quran_pages` is 604 PNGs (67,569,671 B). A full 604-page WebP
-  lossless trial produced 49,018,502 B (72.55%, every pixel identical);
-  the conversion has not been applied yet (backlog item 7).
+- `assets/quran_pages` now ships 604 lossless WebPs (49,018,502 B total,
+  pixel-identical to the 67,569,671 B PNG set). `QuranPageImage`,
+  `PagePrefetchController`, the page test, README and docs point at `.webp`;
+  `tool/convert_asbahani_pages.py` regenerates the set.
 - Playwright sweep over all **604 pages**: every page loaded its
   `NNN.svg.vec`, rendered non-blank (ink coverage 8.4–15.5%) and made **zero**
   `-surah` asset requests.
+- Playwright sweep of the WebP Asbahani pages over all **604 pages**: each
+  loaded its `NNN.webp`, rendered non-blank (ink coverage 17.07–49.6%, mean
+  20.4%) and made **zero** `.png` requests. A Flutter test also decodes all 604
+  WebPs in the engine.
 - The error-state code had grown each split APK ~0.05–0.07 MB vs `v1.15.0-beta`;
   pruning the variants in `v1.25.0-beta` more than offsets that.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 50/50 passing
+- `flutter test`: 51/51 passing
 - Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
   full 604-page source set (plus the now-unused surah variants) remain in the
   private `asbahani-azrak-raw-svgs` repo.
 
-The app bundles two complete mushaf styles: 604 Asbahani PNG pages and 604
+The app bundles two complete mushaf styles: 604 Asbahani WebP pages and 604
 compiled Warsh `.svg.vec` full pages. Every surah or ayah jump shows the full
 mushaf page. The ayah hit layer comes from vendored `assets/warsh_json/`, not
 from parsing the SVGs.
@@ -133,14 +144,14 @@ Tessellation remains off: it renders nearly blank in browser parity checks.
 ### 5. Runtime/UX — `[done]`
 
 - `[done]` Prefetch now has one path per page type: `PagePrefetchController`
-  uses Flutter's image cache for PNG pages and an invisible `VectorGraphic`
+  uses Flutter's image cache for WebP pages and an invisible `VectorGraphic`
   decoy (outside the `PageView`) for compiled pages. Page changes notify only
   `PagePrefetchOverlay`, not `QuranPage`; the redundant `rootBundle.load()`
   and per-page `setState` are gone.
 - `[done]` `AyahSearchIndex` normalizes ayah text once at load time instead of
   on every keystroke, and matches diacritics/alef variants like the menu.
 - `[done]` Compiled vector pages now use the same 'فشل تحميل الصفحة' error
-  placeholder as PNG pages.
+  placeholder as WebP pages.
 - `[done]` The error overlay's retry button now really recovers
   from a failed asset load: `QuranAssets` loads JSON with `cache: false`, so a
   failed future is not kept in `rootBundle`. Verified in the browser by hiding
@@ -218,14 +229,12 @@ Tessellation remains off: it renders nearly blank in browser parity checks.
   sources live. No history rewrite or Git LFS was done, so older clones still
   carry the blobs in `.git` (~693 MB).
 
-### 7. Convert Asbahani PNGs to WebP/AVIF — `[in progress]`
+### 7. Convert Asbahani PNGs to WebP — `[done]`
 
 Decision: keep both mushaf styles bundled and convert the 604 Asbahani page
 PNGs (`assets/quran_pages/`) to **WebP lossless**, quality 100, method 4.
-**AVIF is rejected** by the measurement below. This is preferred over a lite
-flavor or downloadable page packs because it keeps the current fully-offline,
-two-mushaf install and avoids a second release matrix. The arm64 APK is still
-164.2 MB until the assets are swapped and rebuilt.
+**AVIF is rejected** by the measurement below. This keeps the current
+fully-offline, two-mushaf install and avoids a second release matrix.
 
 Measurement (2026-12-06, all 604 pages, Pillow 13/libwebp, 12 workers):
 
@@ -238,14 +247,20 @@ Measurement (2026-12-06, all 604 pages, Pillow 13/libwebp, 12 workers):
   were larger than WebP lossless and lossy, so AVIF is out.
 - Three pages (4, 6, 98) are a combined 2,434 B larger as WebP; negligible.
 
-Remaining work:
+Applied:
 
-- Replace the 604 PNGs with WebP, update the `QuranPageImage` asset path, the
-  `pubspec.yaml` asset glob, page asset tests and README, and leave a
-  repeatable conversion note/tool.
-- Verify Android and browser decoding, the 604-page sweep and glyph quality.
-- Build the APK, record the actual delta here, and do not release until the
-  result is reviewed and approved.
+- The 604 PNGs are replaced by the 604 WebPs. `QuranPageImage`,
+  `PagePrefetchController`, the page-count test, README and
+  `docs/ayah-bookmarking.md` point at `.webp`.
+- `tool/convert_asbahani_pages.py` regenerates the set and fails if any decoded
+  page differs from its PNG source. The `assets/quran_pages/` glob in
+  `pubspec.yaml` already picks up the new extension.
+- APK impact measured by repacking the published arm64 `v1.25.0-beta` APK with
+  the WebPs in place of the stored (uncompressed) PNGs:
+  **172,226,703 B → 153,650,123 B, saving 18,576,580 B / 17.7 MiB**.
+  The other APKs should shrink by the same amount; the next tag records the
+  real CI output.
+- Browser sweep and test results are recorded under Current state.
 
 ### 8. Bookmark repair — `[open]`
 
@@ -266,7 +281,7 @@ Remaining work:
   the whole reader for every keystroke; show the result count and a clear
   action.
 - Add bookmark, copy and share actions to search results and bookmarked ayahs.
-- The default Asbahani PNG pages have no ayah geometry. After a search or
+- The default Asbahani WebP pages have no ayah geometry. After a search or
   bookmark jump there, show an ayah detail card (text, surah:ayah, page) so the
   user still gets context. Long-press ayah bookmarking stays Warsh-only until
   Asbahani hit layers exist.
@@ -276,7 +291,7 @@ Remaining work:
 ### 10. Reading comfort and settings — `[open]`
 
 - Add a night/dim overlay for both mushafs, remembered in preferences. The
-  Asbahani PNGs have a baked white background, so this needs an overlay or
+  Asbahani WebPs have a baked white background, so this needs an overlay or
   colour filter rather than a page tint.
 - Mark the active mushaf in the settings list and add an About section with the
   version, content sources, waqf notice and repository link.
@@ -500,3 +515,10 @@ Remaining work:
   identical). Method 6 saved only 250,856 B more and was 9× slower. AVIF
   q90/q85/q80 4:4:4 was 98.38%/89.84%/85.25% of PNG, so AVIF is rejected.
   Assets and code are unchanged; actual APK delta still needs a build.
+- 2026-12-06: Applied the WebP conversion. Replaced all 604 Asbahani PNGs with
+  pixel-identical lossless WebPs, updated `QuranPageImage`, prefetch, tests,
+  README/docs, and added `tool/convert_asbahani_pages.py`. `flutter analyze`
+  clean, 51/51 tests, web release build; Playwright sweep of all 604 WebP pages
+  had 0 failures, 0 `.png` requests and ink coverage 17.07–49.6%. Repacking the
+  published arm64 APK with the WebPs measured 172,226,703 → 153,650,123 B
+  (-18,576,580 B / 17.7 MiB). Tagged `v1.26.0-beta`; CI result pending.

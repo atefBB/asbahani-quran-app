@@ -10,9 +10,9 @@ void main() {
     expect(count, greaterThan(0));
 
     for (var page = 1; page <= count; page++) {
-      final png = File('assets/quran_pages/$page.png');
+      final webp = File('assets/quran_pages/$page.webp');
       final vec = File('assets/azrak/$page.svg.vec');
-      expect(png.existsSync(), isTrue,
+      expect(webp.existsSync(), isTrue,
           reason: 'missing Asbahani page $page');
       expect(vec.existsSync(), isTrue,
           reason: 'missing Warsh page $page');

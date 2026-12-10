@@ -598,7 +598,7 @@ class _QuranPageState extends State<QuranPage> {
       itemCount: totalPagesNumber,
       itemBuilder: (context, index) {
         // Azrak SVGs are transparent, so a soft blue page tint shows through
-        // and is easier on the eyes; asbahani PNGs already carry their own
+        // and is easier on the eyes; asbahani WebP images already carry their own
         // white background.
         final pageBackground =
             activeWayIndex == 0 ? const Color(0xFFDCEAF7) : Colors.white;

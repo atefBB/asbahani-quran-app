@@ -16,8 +16,9 @@ class AyahHighlight {
   final int ayah;
 }
 
-/// Renders one mushaf page: a PNG for Asbahani and a compiled `.svg.vec` for
-/// Warsh/Al-Azraq, with an optional ayah highlight overlay on the vector page.
+/// Renders one mushaf page: a WebP image for Asbahani and a compiled
+/// `.svg.vec` for Warsh/Al-Azraq, with an optional ayah highlight overlay on
+/// the vector page.
 class QuranPageImage extends StatelessWidget {
   const QuranPageImage({
     super.key,
@@ -36,7 +37,7 @@ class QuranPageImage extends StatelessWidget {
   Widget build(BuildContext context) {
     final assetPath = azrak
         ? 'assets/azrak/$page.svg.vec'
-        : 'assets/quran_pages/$page.png';
+        : 'assets/quran_pages/$page.webp';
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;
 
