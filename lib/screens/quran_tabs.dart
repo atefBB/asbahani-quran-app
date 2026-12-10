@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -60,6 +62,10 @@ class BookmarksTab extends StatelessWidget {
     required this.onAyahSelected,
     required this.pageOfAyah,
     required this.chapterName,
+    required this.textOfAyah,
+    required this.onCopyAyah,
+    required this.onShareAyah,
+    required this.onRemoveAyah,
   });
 
   /// Bumped by the parent when bookmarks change while this sheet is open.
@@ -72,6 +78,10 @@ class BookmarksTab extends StatelessWidget {
   final void Function(int page, int surah, int ayah) onAyahSelected;
   final int? Function(int surah, int ayah) pageOfAyah;
   final String Function(int surah) chapterName;
+  final String Function(int surah, int ayah) textOfAyah;
+  final void Function(int surah, int ayah) onCopyAyah;
+  final void Function(int surah, int ayah) onShareAyah;
+  final void Function(int surah, int ayah) onRemoveAyah;
 
   @override
   Widget build(BuildContext context) {
@@ -137,10 +147,67 @@ class BookmarksTab extends StatelessWidget {
                         final surah = int.parse(parts[0]);
                         final ayah = int.parse(parts[1]);
                         final page = pageOfAyah(surah, ayah);
+                        final text = textOfAyah(surah, ayah);
+                        final details = [
+                          if (page != null) 'صفحة $page',
+                          if (text.isNotEmpty) text,
+                        ].join(' • ');
                         return ListTile(
                           leading: const Icon(Icons.bookmark, size: 20),
                           title: Text('الآية $ayah - ${chapterName(surah)}'),
-                          subtitle: page != null ? Text('صفحة $page') : null,
+                          subtitle: details.isEmpty
+                              ? null
+                              : Text(
+                                  details,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                          trailing: PopupMenuButton<String>(
+                            tooltip: 'إجراءات',
+                            onSelected: (action) {
+                              if (action == 'copy') {
+                                onCopyAyah(surah, ayah);
+                              } else if (action == 'share') {
+                                onShareAyah(surah, ayah);
+                              } else if (action == 'remove') {
+                                _confirmRemoveAyah(
+                                    context, surah, ayah, onRemoveAyah);
+                              }
+                            },
+                            itemBuilder: (context) => const [
+                              PopupMenuItem(
+                                value: 'copy',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.copy, size: 20),
+                                    SizedBox(width: 12),
+                                    Text('نسخ الآية'),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'share',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.share, size: 20),
+                                    SizedBox(width: 12),
+                                    Text('مشاركة الآية'),
+                                  ],
+                                ),
+                              ),
+                              PopupMenuItem(
+                                value: 'remove',
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.bookmark_remove, size: 20),
+                                    SizedBox(width: 12),
+                                    Text('إزالة الحفظ'),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                           onTap: () {
                             Navigator.pop(context);
                             if (page != null) {
@@ -155,6 +222,32 @@ class BookmarksTab extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  Future<void> _confirmRemoveAyah(
+    BuildContext context,
+    int surah,
+    int ayah,
+    void Function(int surah, int ayah) onRemove,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('إزالة الآية من المحفوظات؟'),
+        content: Text('${chapterName(surah)} - الآية $ayah'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('إزالة'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == true) onRemove(surah, ayah);
   }
 
   Widget _sectionHeader(String title) {
@@ -173,21 +266,102 @@ class BookmarksTab extends StatelessWidget {
   }
 }
 
-/// Search field plus ayah results. [onResultSelected] returns whether the
-/// parent could jump to the result, which controls the confirmation snackbar.
-class SearchTab extends StatelessWidget {
+/// Search field plus ayah results.
+///
+/// The query is debounced and the result list lives here, so typing does not
+/// rebuild the reader or run the 6,236-ayah scan on every keystroke.
+class SearchTab extends StatefulWidget {
   const SearchTab({
     super.key,
     required this.controller,
-    required this.results,
-    required this.onQueryChanged,
+    required this.search,
     required this.onResultSelected,
+    required this.onToggleBookmark,
+    required this.onCopyAyah,
+    required this.onShareAyah,
+    required this.bookmarkedAyahs,
   });
 
   final TextEditingController controller;
-  final List results;
-  final ValueChanged<String> onQueryChanged;
+  final List<dynamic> Function(String query) search;
   final bool Function(dynamic ayah) onResultSelected;
+  final bool Function(dynamic ayah) onToggleBookmark;
+  final void Function(int surah, int ayah) onCopyAyah;
+  final void Function(int surah, int ayah) onShareAyah;
+  final Set<String> bookmarkedAyahs;
+
+  @override
+  State<SearchTab> createState() => _SearchTabState();
+}
+
+class _SearchTabState extends State<SearchTab> {
+  static const _debounce = Duration(milliseconds: 250);
+
+  Timer? _timer;
+  List<dynamic> _results = const <dynamic>[];
+  late Set<String> _bookmarked;
+  String _query = '';
+  bool _pending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _bookmarked = Set<String>.of(widget.bookmarkedAyahs);
+    _query = widget.controller.text.trim();
+    if (_query.isNotEmpty) {
+      _results = widget.search(_query);
+    }
+  }
+
+  @override
+  void didUpdateWidget(SearchTab oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.bookmarkedAyahs, widget.bookmarkedAyahs)) {
+      _bookmarked = Set<String>.of(widget.bookmarkedAyahs);
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _onChanged(String value) {
+    final query = value.trim();
+    _timer?.cancel();
+    if (query.isEmpty) {
+      setState(() {
+        _query = '';
+        _results = const <dynamic>[];
+        _pending = false;
+      });
+      return;
+    }
+    setState(() {
+      _query = query;
+      _pending = true;
+    });
+    _timer = Timer(_debounce, () {
+      if (!mounted || _query != query) return;
+      final results = widget.search(query);
+      if (!mounted || _query != query) return;
+      setState(() {
+        _results = results;
+        _pending = false;
+      });
+    });
+  }
+
+  void _clear() {
+    _timer?.cancel();
+    widget.controller.clear();
+    setState(() {
+      _query = '';
+      _results = const <dynamic>[];
+      _pending = false;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -196,31 +370,73 @@ class SearchTab extends StatelessWidget {
       child: Column(
         children: [
           TextField(
-            controller: controller,
-            decoration: const InputDecoration(
+            controller: widget.controller,
+            decoration: InputDecoration(
               hintText: 'ابحث ...',
-              border: OutlineInputBorder(),
+              border: const OutlineInputBorder(),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'مسح البحث',
+                      icon: const Icon(Icons.clear),
+                      onPressed: _clear,
+                    ),
             ),
-            onChanged: onQueryChanged,
+            onChanged: _onChanged,
           ),
-          Expanded(child: _results(context)),
+          if (_query.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+              child: Row(
+                children: [
+                  Text(
+                    _pending ? 'جارٍ البحث…' : '${_results.length} نتيجة',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: _clear,
+                    child: const Text('مسح'),
+                  ),
+                ],
+              ),
+            ),
+          Expanded(child: _resultsView(context)),
         ],
       ),
     );
   }
 
-  Widget _results(BuildContext context) {
-    if (results.isEmpty) {
+  Widget _resultsView(BuildContext context) {
+    if (_query.isEmpty) {
+      return const Center(child: Text('اكتب كلمة للبحث في الآيات'));
+    }
+    if (_pending && _results.isEmpty) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_results.isEmpty) {
       return const Center(child: Text('لم يتم العثور على نتائج'));
     }
     return ListView.builder(
-      itemCount: results.length,
+      itemCount: _results.length,
       itemBuilder: (context, index) {
-        final ayah = results[index];
+        final ayah = _results[index];
+        final surah = ayah['sura_no'] as int;
+        final ayahNo = ayah['aya_no'] as int;
+        final key = '$surah:$ayahNo';
+        final bookmarked = _bookmarked.contains(key);
         return Column(
           children: [
             ListTile(
-              title: Text(ayah["aya_text_emlaey"].replaceAll('\n', ' '),
+              leading: Icon(
+                bookmarked ? Icons.bookmark : Icons.bookmark_border,
+                size: 20,
+                color: bookmarked ? Colors.blue : Colors.black45,
+              ),
+              title: Text(
+                  ayah['aya_text_emlaey'].replaceAll('\n', ' '),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 12,
                     color: Colors.black,
@@ -232,23 +448,65 @@ class SearchTab extends StatelessWidget {
                     color: Colors.black,
                   )),
               contentPadding: const EdgeInsets.symmetric(horizontal: 8),
-              onTap: () {
-                final surahName = ayah["sura_name_ar"];
-                final ayahNo = ayah["aya_no"];
-                Navigator.of(context).pop();
-                if (onResultSelected(ayah)) {
-                  Future.delayed(const Duration(milliseconds: 500), () {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text('$surahName - آية $ayahNo'),
-                          duration: const Duration(seconds: 2),
-                          behavior: SnackBarBehavior.floating,
+              trailing: PopupMenuButton<String>(
+                tooltip: 'إجراءات',
+                onSelected: (action) {
+                  switch (action) {
+                    case 'bookmark':
+                      final added = widget.onToggleBookmark(ayah);
+                      if (!mounted) return;
+                      setState(() {
+                        if (added) {
+                          _bookmarked.add(key);
+                        } else {
+                          _bookmarked.remove(key);
+                        }
+                      });
+                    case 'copy':
+                      widget.onCopyAyah(surah, ayahNo);
+                    case 'share':
+                      widget.onShareAyah(surah, ayahNo);
+                  }
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    value: 'bookmark',
+                    child: Row(
+                      children: [
+                        Icon(
+                          bookmarked ? Icons.bookmark : Icons.bookmark_border,
+                          size: 20,
                         ),
-                      );
-                    }
-                  });
-                }
+                        const SizedBox(width: 12),
+                        Text(bookmarked ? 'إزالة الحفظ' : 'حفظ الآية'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'copy',
+                    child: Row(
+                      children: [
+                        Icon(Icons.copy, size: 20),
+                        SizedBox(width: 12),
+                        Text('نسخ الآية'),
+                      ],
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'share',
+                    child: Row(
+                      children: [
+                        Icon(Icons.share, size: 20),
+                        SizedBox(width: 12),
+                        Text('مشاركة الآية'),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              onTap: () {
+                Navigator.of(context).pop();
+                widget.onResultSelected(ayah);
               },
             ),
             const Divider(
@@ -261,3 +519,4 @@ class SearchTab extends StatelessWidget {
     );
   }
 }
+

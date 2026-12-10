@@ -56,6 +56,9 @@ void main() {
     List<int>? ayahSelected;
     var exports = 0;
     var imports = 0;
+    var copies = 0;
+    var shares = 0;
+    var removed = false;
 
     await pumpTabInRoute(
       tester,
@@ -71,17 +74,42 @@ void main() {
         pageOfAyah: (surah, ayah) =>
             surah == 2 && ayah == 255 ? 42 : null,
         chapterName: (surah) => 'البقرة',
+        textOfAyah: (surah, ayah) => 'نص الآية',
+        onCopyAyah: (surah, ayah) => copies++,
+        onShareAyah: (surah, ayah) => shares++,
+        onRemoveAyah: (surah, ayah) => removed = true,
       ),
     );
 
     expect(find.text('الصفحة 7'), findsOneWidget);
     expect(find.text('الآية 255 - البقرة'), findsOneWidget);
-    expect(find.text('صفحة 42'), findsOneWidget);
+    expect(find.text('صفحة 42 • نص الآية'), findsOneWidget);
 
     await tester.tap(find.text('تصدير'));
     await tester.tap(find.text('استيراد'));
     expect(exports, 1);
     expect(imports, 1);
+
+    await tester.tap(find.byTooltip('إجراءات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('نسخ الآية'));
+    await tester.pumpAndSettle();
+    expect(copies, 1);
+
+    await tester.tap(find.byTooltip('إجراءات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('مشاركة الآية'));
+    await tester.pumpAndSettle();
+    expect(shares, 1);
+
+    await tester.tap(find.byTooltip('إجراءات'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('إزالة الحفظ'));
+    await tester.pumpAndSettle();
+    expect(find.text('إزالة الآية من المحفوظات؟'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilledButton, 'إزالة'));
+    await tester.pumpAndSettle();
+    expect(removed, isTrue);
 
     await tester.tap(find.text('الصفحة 7'));
     await tester.pumpAndSettle();
@@ -112,6 +140,10 @@ void main() {
         onAyahSelected: (_, __, ___) {},
         pageOfAyah: (_, __) => null,
         chapterName: (_) => '',
+        textOfAyah: (_, __) => '',
+        onCopyAyah: (_, __) {},
+        onShareAyah: (_, __) {},
+        onRemoveAyah: (_, __) {},
       ),
     );
 
@@ -122,36 +154,47 @@ void main() {
     expect(find.text('الصفحة 9'), findsOneWidget);
   });
 
-  testWidgets('SearchTab reports queries and the selected ayah',
+  testWidgets('SearchTab debounces, reports queries and the selected ayah',
       (tester) async {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
     String? query;
     dynamic selected;
+    final results = [
+      {
+        'aya_text_emlaey': 'نص الآية',
+        'sura_name_ar': 'البقرة',
+        'page': 3,
+        'sura_no': 2,
+        'aya_no': 255,
+      },
+    ];
 
     await pumpTabInRoute(
       tester,
       SearchTab(
         controller: controller,
-        results: const [
-          {
-            'aya_text_emlaey': 'نص الآية',
-            'sura_name_ar': 'البقرة',
-            'page': 3,
-            'sura_no': 2,
-            'aya_no': 255,
-          },
-        ],
-        onQueryChanged: (value) => query = value,
+        search: (value) {
+          query = value;
+          return results;
+        },
         onResultSelected: (ayah) {
           selected = ayah;
           return true;
         },
+        onToggleBookmark: (_) => true,
+        onCopyAyah: (_, __) {},
+        onShareAyah: (_, __) {},
+        bookmarkedAyahs: const <String>{},
       ),
     );
 
     await tester.enterText(find.byType(TextField), 'بقره');
+    expect(query, isNull); // still inside the debounce window
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     expect(query, 'بقره');
+    expect(find.text('1 نتيجة'), findsOneWidget);
     expect(find.textContaining('البقرة / ص'), findsOneWidget);
 
     await tester.tap(find.textContaining('البقرة / ص'));

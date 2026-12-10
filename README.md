@@ -12,13 +12,13 @@ An offline Quran reading application built with **Flutter**, designed for a focu
 - **Two Mushaf Styles**:
   - 🕌 **Mushaf King Fahd Complex** — Warsh via Al-Azraq, rendered from compiled `.svg.vec` pages
   - 📖 **Al-Asbahani** — Prepared by Ali Saleh (default), rendered from page images
-- **Ayah Bookmarks**: Long-press a verse on an Al-Azraq page to save it, with a highlight when you return
+- **Ayah Bookmarks**: Long-press a verse on an Al-Azraq page to save it, with a highlight when you return; search and bookmark lists also offer save, copy and share actions
 - **Bookmark Backup**: Export page and ayah bookmarks to one JSON file and merge them back on import
 - **RTL Navigation**: Right-to-left page swiping matching Arabic reading direction
 - **Focus Mode**: Swipe up from the bottom edge to hide the page chrome; swipe down from the top to exit
 - **Last Page Memory**: Automatically resumes where you left off
 - **Quick Navigation**: Surah, juz and hizb lists share one searchable menu; tap the page number to jump to a page
-- **Search Functionality**: Search ayah text with diacritic-insensitive matching
+- **Search Functionality**: Debounced, diacritic-insensitive ayah search with result count, clear action and a context card on image pages
 - **Hizb & Juz Indicators**: Visual hizb quarter markers in the page header
 - **Screen Wake Lock**: Keeps the screen on while reading; can be turned off in settings
 - **Responsive Design**: Adapts to both portrait and landscape orientations
@@ -172,12 +172,14 @@ assets/
 ### Bottom Menu Tabs
 
 1. **القرآن (Navigation)**: One searchable list with سور / أجزاء / أحزاب filters; tap an entry to jump to it
-2. **البحث (Search)**: Search Quran text (works without diacritics for easier matching)
-3. **العلامات (Bookmarks)**: Saved pages and ayahs, plus JSON export/import
+2. **البحث (Search)**: Debounced Quran text search (works without diacritics) with a result count, clear action and save/copy/share on each result
+3. **العلامات (Bookmarks)**: Saved pages and ayahs, plus copy/share/remove actions and JSON export/import
 4. **المصاحف (Settings)**: Wake-lock switch and mushaf style selection
 
 ### Bookmarks
 - On an Al-Azraq (vector) page, **long-press a verse** to save or remove it; saved verses are highlighted when you return
+- Search results and bookmarked ayahs can be saved, copied or shared; remove an ayah from the bookmark tab after confirming
+- On the Al-Asbahani image pages, jumping to an ayah opens a detail card with its text, surah:ayah and page
 - Page bookmarks are preserved from earlier releases and remain available in the bookmark tab
 - In the bookmark tab, tap **تصدير** to share one `.json` file containing both page and ayah bookmarks, or **استيراد** to pick a file back. Importing merges with your current bookmarks and skips duplicates.
 

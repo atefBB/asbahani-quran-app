@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:dartarabic/dartarabic.dart';
 import 'dart:async';
@@ -52,7 +53,6 @@ class _QuranPageState extends State<QuranPage> {
   List<dynamic> quran = [];
   List chapters = [];
   List quranPagesIndex = [];
-  List searchResults = [];
   List<int> bookmarks = [];
   List<String> ayahBookmarks = [];
   // The bottom sheet has its own element tree, so parent setState alone does
@@ -62,6 +62,7 @@ class _QuranPageState extends State<QuranPage> {
   final PagePrefetchController _pagePrefetch =
       PagePrefetchController(totalPages: 0);
   AyahSearchIndex? _ayahSearchIndex;
+  Map<String, String> _ayahTexts = const {};
   bool _keepAwake = true;
   int? _highlightAyahPage;
   String? _highlightAyahKey;
@@ -117,12 +118,20 @@ class _QuranPageState extends State<QuranPage> {
             : 1);
 
     final pageCount = snapshot.hasEssentialData ? snapshot.pageCount : 0;
+    final ayahTexts = <String, String>{
+      for (final row in snapshot.ayahs)
+        '${row['sura_no']}:${row['aya_no']}': (row['aya_text_emlaey'] as String? ??
+                '')
+            .replaceAll('\n', ' ')
+            .trim(),
+    };
     setState(() {
       if (snapshot.hasEssentialData) {
         quran = snapshot.ayahs;
         chapters = snapshot.chapters;
         quranPagesIndex = snapshot.pagesIndex;
         _ayahSearchIndex = AyahSearchIndex(snapshot.ayahs);
+        _ayahTexts = ayahTexts;
         _loadError = null;
       } else {
         _loadError = 'تعذّر تحميل بيانات المصحف';
@@ -308,6 +317,11 @@ class _QuranPageState extends State<QuranPage> {
         ayahBookmarks.add(key);
       } else {
         ayahBookmarks.remove(key);
+        if (_highlightAyahKey == key) {
+          _highlightAyahPage = null;
+          _highlightAyahKey = null;
+          _highlightGeometry = null;
+        }
       }
       _saveAyahBookmarks();
     });
@@ -318,6 +332,11 @@ class _QuranPageState extends State<QuranPage> {
         : 'تم إزالة الآية من المحفوظات';
     _showMessage(message);
     return added;
+  }
+
+  void _removeAyahBookmark(int surah, int ayah) {
+    if (!ayahBookmarks.contains('$surah:$ayah')) return;
+    _toggleAyahBookmark(surah, ayah);
   }
 
   void _setAyahHighlight(int page, int surah, int ayah, AyahPageGeometry geometry) {
@@ -360,6 +379,150 @@ class _QuranPageState extends State<QuranPage> {
     } catch (_) {
       return 'سورة $surah';
     }
+  }
+
+  String _textOfAyah(int surah, int ayah) =>
+      _ayahTexts['$surah:$ayah'] ?? '';
+
+  String _ayahLabel(int surah, int ayah) =>
+      '${_chapterName(surah)} - الآية $ayah';
+
+  String _ayahShareText(int surah, int ayah) {
+    final text = _textOfAyah(surah, ayah);
+    final page = _pageOfAyah(surah, ayah);
+    return [
+      if (text.isNotEmpty) text,
+      '${_ayahLabel(surah, ayah)}${page == null ? '' : ' • صفحة $page'}',
+      'من تطبيق الأصبهاني',
+    ].join('\n');
+  }
+
+  Future<void> _copyAyah(int surah, int ayah) async {
+    await Clipboard.setData(
+      ClipboardData(text: _ayahShareText(surah, ayah)),
+    );
+    _showMessage('تم نسخ الآية');
+  }
+
+  Future<void> _shareAyah(int surah, int ayah) async {
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: _ayahShareText(surah, ayah),
+          subject: _ayahLabel(surah, ayah),
+        ),
+      );
+    } catch (_) {
+      _showMessage('تعذّر مشاركة الآية');
+    }
+  }
+
+  bool _toggleBookmarkFromResult(dynamic ayah) => _toggleAyahBookmark(
+        ayah['sura_no'] as int,
+        ayah['aya_no'] as int,
+      );
+
+  /// Jumps to an ayah from search or the bookmark list. Asbahani pages have no
+  /// ayah geometry, so the detail card supplies the text and location there;
+  /// the Warsh page still gets the inline highlight.
+  Future<void> _openAyah(int page, int surah, int ayah) async {
+    await _focusSurah(page, surah, ayah: ayah);
+    if (!mounted || activeWayIndex != 1) return;
+    _showAyahDetail(surah, ayah, page);
+  }
+
+  void _showAyahDetail(int surah, int ayah, int page) {
+    final text = _textOfAyah(surah, ayah);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: StatefulBuilder(
+            builder: (context, setSheetState) {
+              final saved = ayahBookmarks.contains('$surah:$ayah');
+              return SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${_chapterName(surah)} • الآية $ayah',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'صفحة $page',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.black54,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'إغلاق',
+                            icon: const Icon(Icons.close, size: 20),
+                            onPressed: () => Navigator.pop(sheetContext),
+                          ),
+                        ],
+                      ),
+                      if (text.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          text,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            fontSize: 19,
+                            fontFamily: 'amiri',
+                            height: 1.8,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.tonalIcon(
+                            onPressed: () {
+                              _toggleAyahBookmark(surah, ayah);
+                              setSheetState(() {});
+                            },
+                            icon: Icon(
+                              saved ? Icons.bookmark : Icons.bookmark_border,
+                              size: 18,
+                            ),
+                            label: Text(saved ? 'إزالة الحفظ' : 'حفظ الآية'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _copyAyah(surah, ayah),
+                            icon: const Icon(Icons.copy, size: 18),
+                            label: const Text('نسخ'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => _shareAyah(surah, ayah),
+                            icon: const Icon(Icons.share, size: 18),
+                            label: const Text('مشاركة'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
+    );
   }
 
   int? _pageOfAyah(int surah, int ayah) => QuranLocator(
@@ -734,16 +897,22 @@ class _QuranPageState extends State<QuranPage> {
                           ),
                           SearchTab(
                             controller: searchController,
-                            results: searchResults,
-                            onQueryChanged: _performSearch,
+                            search: (query) =>
+                                _ayahSearchIndex?.search(query) ??
+                                const <dynamic>[],
                             onResultSelected: (ayah) {
                               if (!_pageController.hasClients) return false;
-                              final page = ayah["page"] as int;
-                              final surah = ayah["sura_no"] as int;
-                              final ayahNo = ayah["aya_no"] as int;
-                              unawaited(_focusSurah(page, surah, ayah: ayahNo));
+                              unawaited(_openAyah(
+                                ayah['page'] as int,
+                                ayah['sura_no'] as int,
+                                ayah['aya_no'] as int,
+                              ));
                               return true;
                             },
+                            onToggleBookmark: _toggleBookmarkFromResult,
+                            onCopyAyah: _copyAyah,
+                            onShareAyah: _shareAyah,
+                            bookmarkedAyahs: ayahBookmarks.toSet(),
                           ),
                           BookmarksTab(
                             version: _bookmarksVersion,
@@ -756,6 +925,10 @@ class _QuranPageState extends State<QuranPage> {
                                 _jumpToAyah(page, surah, ayah),
                             pageOfAyah: _pageOfAyah,
                             chapterName: _chapterName,
+                            textOfAyah: _textOfAyah,
+                            onCopyAyah: _copyAyah,
+                            onShareAyah: _shareAyah,
+                            onRemoveAyah: _removeAyahBookmark,
                           ),
                           WaysTab(
                             ways: ways,
@@ -793,16 +966,10 @@ class _QuranPageState extends State<QuranPage> {
     );
   }
 
-  void _performSearch(String query) {
-    setState(() {
-      searchResults = _ayahSearchIndex?.search(query) ?? const <dynamic>[];
-    });
-  }
-
   Future<void> _jumpToAyah(int page, int surah, int ayah) async {
     final key = '$surah:$ayah';
     if (!ayahBookmarks.contains(key)) return;
-    await _focusSurah(page, surah, ayah: ayah);
+    await _openAyah(page, surah, ayah);
   }
 
   void _showQuickGoToPageDialog(BuildContext context) {

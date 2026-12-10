@@ -6,23 +6,20 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.26.0-beta` (Asbahani WebP conversion); CI result pending
-- Previous tag: `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded);
+- Latest tag: `v1.26.0-beta` (Asbahani WebP conversion); CI run `48529749336`
+  succeeded
+- Previous tags: `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded);
   `v1.24.0-beta` (`c906891`) CI run `46914765216` succeeded
-- Latest shipped release APKs (`v1.25.0-beta`, all upload-key signed,
-  half-precision vectors, full pages only). Each is **17,621,014 bytes /
-  16.8 MB smaller** than `v1.24.0-beta` — the compressed weight of the pruned
-  variant assets:
-  - `app-release.apk` (universal): **205,370,781 bytes / 195.9 MB**
-  - `app-arm64-v8a-release.apk`: **172,226,703 bytes / 164.2 MB**
-  - `app-armeabi-v7a-release.apk`: **169,688,559 bytes / 161.8 MB**
-  - `app-x86_64-release.apk`: **173,700,225 bytes / 165.7 MB**
-- `v1.26.0-beta` replaces 18,551,169 B of stored PNG pages with WebP. A
-  repack of the published arm64 APK measured **172,226,703 → 153,650,123 B
-  (-18,576,580 B / 17.7 MiB)**; the other APKs should shrink by the same
-  amount. The actual CI-built sizes are recorded after the run.
-- Latest code: tag `v1.26.0-beta`, which includes the Asbahani PNG→WebP page
-  conversion (backlog item 7).
+- Latest shipped release APKs (`v1.26.0-beta`, all upload-key signed,
+  half-precision vectors, full pages only, lossless WebP Asbahani pages). Each
+  is **18,549,764 bytes / 17.7 MiB smaller** than `v1.25.0-beta` — the stored
+  PNG pages replaced by WebP:
+  - `app-release.apk` (universal): **186,821,017 bytes / 178.2 MB**
+  - `app-arm64-v8a-release.apk`: **153,676,939 bytes / 146.6 MB**
+  - `app-armeabi-v7a-release.apk`: **151,138,795 bytes / 144.1 MB**
+  - `app-x86_64-release.apk`: **155,150,461 bytes / 148.0 MB**
+- Latest code: tag `v1.26.0-beta`, plus the search/ayah-actions backlog item 9
+  in the working tree (not released).
 - `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
   variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
@@ -275,18 +272,23 @@ Applied:
   export/import files. Labels, notes or collections can follow later.
 - Add tests for create, remove, persistence and export/import round trips.
 
-### 9. Search and ayah actions — `[open]`
+### 9. Search and ayah actions — `[done]`
 
-- Debounce search and keep result state local instead of calling `setState` on
-  the whole reader for every keystroke; show the result count and a clear
-  action.
-- Add bookmark, copy and share actions to search results and bookmarked ayahs.
-- The default Asbahani WebP pages have no ayah geometry. After a search or
-  bookmark jump there, show an ayah detail card (text, surah:ayah, page) so the
-  user still gets context. Long-press ayah bookmarking stays Warsh-only until
-  Asbahani hit layers exist.
-- Reuse the existing bookmark keys so actions stay compatible with export and
-  import.
+- `SearchTab` is debounced at 250 ms and owns its result list, so typing does
+  not rebuild the reader or rescan all 6,236 ayahs on every keystroke. It shows
+  the result count, a clear action, loading/empty states and keeps the query
+  text when the sheet is reopened.
+- Search results and bookmarked ayahs expose bookmark, copy and share actions.
+  Copy/share include the ayah text, surah:ayah, page and app attribution. The
+  bookmark list can remove an ayah after confirmation.
+- On the default Asbahani WebP pages, search and bookmark jumps open an ayah
+  detail card with the text, surah:ayah and page, plus the same actions. On
+  Warsh the existing inline highlight still appears. Long-press ayah bookmarking
+  stays Warsh-only until Asbahani hit layers exist.
+- Actions reuse the stored `surah:ayah` keys, so export/import stays compatible.
+- Covered by `test/quran_tabs_test.dart` (debounce, count, copy/share/remove
+  callbacks) and verified in a headless Chromium web build with a live search,
+  detail-card jump, clipboard round trip and bookmark-list refresh.
 
 ### 10. Reading comfort and settings — `[open]`
 
@@ -521,4 +523,16 @@ Applied:
   clean, 51/51 tests, web release build; Playwright sweep of all 604 WebP pages
   had 0 failures, 0 `.png` requests and ink coverage 17.07–49.6%. Repacking the
   published arm64 APK with the WebPs measured 172,226,703 → 153,650,123 B
-  (-18,576,580 B / 17.7 MiB). Tagged `v1.26.0-beta`; CI result pending.
+  (-18,576,580 B / 17.7 MiB). Tagged `v1.26.0-beta`; CI run `48529749336`
+  succeeded. Real APK sizes: universal 186,821,017 B, arm64 153,676,939 B,
+  armeabi-v7a 151,138,795 B, x86_64 155,150,461 B — every split is 18,549,764 B
+  (17.7 MiB) smaller than `v1.25.0-beta`.
+- 2026-12-10: Implemented backlog item 9. Search now debounces 250 ms and keeps
+  its result list inside `SearchTab`; result count, clear/loading/empty states
+  were added. Search results and bookmarked ayahs have bookmark/copy/share
+  actions, and the bookmark list removes ayahs after confirmation. Asbahani
+  jumps show an ayah detail card (text, surah:ayah, page) with the same actions;
+  Warsh keeps its inline highlight. `flutter analyze` clean, 51/51 tests, web
+  release build. Headless Chromium verified a live search (48 results), the
+  detail card, a clipboard round trip, bookmark toggling and the refreshed
+  bookmark list. Not released yet.
