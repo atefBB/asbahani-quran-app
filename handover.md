@@ -6,17 +6,19 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.27.0-beta` (search and ayah actions); CI result pending
+- Latest tag: `v1.27.0-beta` (search and ayah actions); CI run `48577277779`
+  succeeded
 - Previous tags: `v1.26.0-beta` (`cb4c31b`; CI run `48529749336` succeeded);
   `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded)
-- Latest shipped release APKs (`v1.26.0-beta`, all upload-key signed,
-  half-precision vectors, full pages only, lossless WebP Asbahani pages). Each
-  is **18,549,764 bytes / 17.7 MiB smaller** than `v1.25.0-beta` — the stored
-  PNG pages replaced by WebP:
-  - `app-release.apk` (universal): **186,821,017 bytes / 178.2 MB**
-  - `app-arm64-v8a-release.apk`: **153,676,939 bytes / 146.6 MB**
-  - `app-armeabi-v7a-release.apk`: **151,138,795 bytes / 144.1 MB**
-  - `app-x86_64-release.apk`: **155,150,461 bytes / 148.0 MB**
+- Latest shipped release APKs (`v1.27.0-beta`, all upload-key signed). The
+  search/ayah-actions code adds only 65–213 KB over `v1.26.0-beta`:
+  - `app-release.apk` (universal): **187,034,293 bytes / 178.4 MB** (+213,276 B)
+  - `app-arm64-v8a-release.apk`: **153,742,759 bytes / 146.6 MB** (+65,820 B)
+  - `app-armeabi-v7a-release.apk`: **151,220,999 bytes / 144.2 MB** (+82,204 B)
+  - `app-x86_64-release.apk`: **155,216,281 bytes / 148.0 MB** (+65,820 B)
+- `v1.26.0-beta` APKs, for comparison (lossless WebP Asbahani pages): universal
+  186,821,017 B, arm64 153,676,939 B, armeabi-v7a 151,138,795 B, x86_64
+  155,150,461 B.
 - Latest code: tag `v1.27.0-beta`, which includes search/ayah actions (backlog
   item 9).
 - `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
@@ -534,4 +536,6 @@ Applied:
   Warsh keeps its inline highlight. `flutter analyze` clean, 51/51 tests, web
   release build. Headless Chromium verified a live search (48 results), the
   detail card, a clipboard round trip, bookmark toggling and the refreshed
-  bookmark list. Tagged `v1.27.0-beta`; CI result pending.
+  bookmark list. Tagged `v1.27.0-beta`; CI run `48577277779` succeeded. Release
+  APKs: universal 187,034,293 B, arm64 153,742,759 B, armeabi-v7a 151,220,999 B,
+  x86_64 155,216,281 B (65–213 KB over `v1.26.0-beta`).
