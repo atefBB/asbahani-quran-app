@@ -6,10 +6,9 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.26.0-beta` (Asbahani WebP conversion); CI run `48529749336`
-  succeeded
-- Previous tags: `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded);
-  `v1.24.0-beta` (`c906891`) CI run `46914765216` succeeded
+- Latest tag: `v1.27.0-beta` (search and ayah actions); CI result pending
+- Previous tags: `v1.26.0-beta` (`cb4c31b`; CI run `48529749336` succeeded);
+  `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded)
 - Latest shipped release APKs (`v1.26.0-beta`, all upload-key signed,
   half-precision vectors, full pages only, lossless WebP Asbahani pages). Each
   is **18,549,764 bytes / 17.7 MiB smaller** than `v1.25.0-beta` — the stored
@@ -18,8 +17,8 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **153,676,939 bytes / 146.6 MB**
   - `app-armeabi-v7a-release.apk`: **151,138,795 bytes / 144.1 MB**
   - `app-x86_64-release.apk`: **155,150,461 bytes / 148.0 MB**
-- Latest code: tag `v1.26.0-beta`, plus the search/ayah-actions backlog item 9
-  in the working tree (not released).
+- Latest code: tag `v1.27.0-beta`, which includes search/ayah actions (backlog
+  item 9).
 - `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
   variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
   channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
@@ -535,4 +534,4 @@ Applied:
   Warsh keeps its inline highlight. `flutter analyze` clean, 51/51 tests, web
   release build. Headless Chromium verified a live search (48 results), the
   detail card, a clipboard round trip, bookmark toggling and the refreshed
-  bookmark list. Not released yet.
+  bookmark list. Tagged `v1.27.0-beta`; CI result pending.
