@@ -6,19 +6,17 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.28.0-beta` (Azrak full-precision vectors); CI result pending
+- Latest tag: `v1.28.0-beta` (Azrak full-precision vectors); CI run
+  `52094155772` succeeded
 - Previous tags: `v1.27.0-beta` (`8482a3a`; CI run `48577277779` succeeded);
   `v1.26.0-beta` (`cb4c31b`; CI run `48529749336` succeeded)
-- Latest shipped release APKs (`v1.27.0-beta`, all upload-key signed). The
-  search/ayah-actions code adds only 65–213 KB over `v1.26.0-beta`:
-  - `app-release.apk` (universal): **187,034,293 bytes / 178.4 MB** (+213,276 B)
-  - `app-arm64-v8a-release.apk`: **153,742,759 bytes / 146.6 MB** (+65,820 B)
-  - `app-armeabi-v7a-release.apk`: **151,220,999 bytes / 144.2 MB** (+82,204 B)
-  - `app-x86_64-release.apk`: **155,216,281 bytes / 148.0 MB** (+65,820 B)
-- `v1.28.0-beta` recompiles Azrak pages at full precision to restore ayah glyph
-  sharpness (backlog item 3 tradeoff reversed). Source asset bytes go from
-  142,563,003 B (fp16) to 272,751,699 B (+130,188,696 B); `assets/azrak` grows
-  from 138 MB to 262 MB. Real APK sizes recorded after CI.
+- Latest shipped release APKs (`v1.28.0-beta`, all upload-key signed). Each is
+  **127,188,156 bytes / 121.3 MiB larger** than `v1.27.0-beta` — the restored
+  full-precision Azrak vectors (item 3 tradeoff reversed for glyph sharpness):
+  - `app-release.apk` (universal): **314,222,449 bytes / 314.2 MB**
+  - `app-arm64-v8a-release.apk`: **280,930,915 bytes / 280.9 MB**
+  - `app-armeabi-v7a-release.apk`: **278,409,155 bytes / 278.4 MB**
+  - `app-x86_64-release.apk`: **282,404,437 bytes / 282.4 MB**
 - Latest code: tag `v1.28.0-beta`, Azrak full-precision vector recompilation.
 - `assets/azrak` is 262 MB (604 full pages) after recompiling full-precision
   control points from the private `asbahani-azrak-raw-svgs` sources. The earlier
@@ -543,4 +541,6 @@ Applied:
   `useHalfPrecisionControlPoints: false` in `tool/compile_azrak_svgs.dart`.
   Asset bytes: 142,563,003 B -> 272,751,699 B (+130,188,696 B); `assets/azrak`
   138 MB -> 262 MB. `flutter analyze` clean, 51/51 tests. Tagged
-  `v1.28.0-beta`; CI result pending.
+  `v1.28.0-beta`; CI run `52094155772` succeeded. Real APK sizes: universal
+  314,222,449 B, arm64 280,930,915 B, armeabi-v7a 278,409,155 B, x86_64
+  282,404,437 B — each 127,188,156 B (121.3 MiB) larger than `v1.27.0-beta`.
