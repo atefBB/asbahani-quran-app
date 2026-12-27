@@ -96,12 +96,14 @@ flutter:
   assets:
     - assets/quran_pages/
     - assets/azrak/
+    - assets/qalon/
     - assets/logo.png
     - assets/asbahani-logo.png
     - assets/quran.json
     - assets/chapters.json
     - assets/quran-pages-index.json
     - assets/warsh_json/
+    - assets/qalon_json/
 
   fonts:
     - family: amiri

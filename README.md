@@ -1,6 +1,6 @@
 # Al-Asbahani (الأصبهاني)
 
-An offline Quran reading application built with **Flutter**, designed for a focused reading experience with two mushaf styles, ayah bookmarks and fast navigation.
+An offline Quran reading application built with **Flutter**, designed for a focused reading experience with three mushaf styles, ayah bookmarks and fast navigation.
 
 <p align="center">
   <img src="assets/asbahani-logo.png" alt="Al-Asbahani Logo" width="150" />
@@ -9,10 +9,11 @@ An offline Quran reading application built with **Flutter**, designed for a focu
 ## ✨ Features
 
 - **Complete Quran Display**: All 604 pages rendered in a smooth, swipeable page view
-- **Two Mushaf Styles**:
+- **Three Mushaf Styles**:
   - 🕌 **Mushaf King Fahd Complex** — Warsh via Al-Azraq, rendered from compiled `.svg.vec` pages
   - 📖 **Al-Asbahani** — Prepared by Ali Saleh (default), rendered from page images
-- **Ayah Bookmarks**: Long-press a verse on an Al-Azraq page to save it, with a highlight when you return; search and bookmark lists also offer save, copy and share actions
+  - 🕌 **Mushaf King Fahd Complex (Qaloon)** — Qaloon, rendered from compiled `.svg.vec` pages
+- **Ayah Bookmarks**: Long-press a verse on a Warsh or Qaloon vector page to save it, with a highlight when you return; search and bookmark lists also offer save, copy and share actions
 - **Bookmark Backup**: Export page and ayah bookmarks to one JSON file and merge them back on import
 - **RTL Navigation**: Right-to-left page swiping matching Arabic reading direction
 - **Focus Mode**: Swipe up from the bottom edge to hide the page chrome; swipe down from the top to exit

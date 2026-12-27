@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart';
 
 import 'package:asbahani/data/ayah_geometry.dart';
+import 'package:asbahani/data/mushaf_style.dart';
 
 /// The ayah currently highlighted on a compiled vector page.
 class AyahHighlight {
@@ -17,26 +18,26 @@ class AyahHighlight {
 }
 
 /// Renders one mushaf page: a WebP image for Asbahani and a compiled
-/// `.svg.vec` for Warsh/Al-Azraq, with an optional ayah highlight overlay on
-/// the vector page.
+/// `.svg.vec` for the vector mushafs (Warsh/Al-Azraq and Qaloon), with an
+/// optional ayah highlight overlay on vector pages.
 class QuranPageImage extends StatelessWidget {
   const QuranPageImage({
     super.key,
     required this.page,
-    required this.azrak,
+    required this.style,
     required this.highlight,
     required this.onAyahLongPress,
   });
 
   final int page;
-  final bool azrak;
+  final MushafStyle style;
   final AyahHighlight? highlight;
   final void Function(Offset position, Size size) onAyahLongPress;
 
   @override
   Widget build(BuildContext context) {
-    final assetPath = azrak
-        ? 'assets/azrak/$page.svg.vec'
+    final assetPath = style.isVector
+        ? style.vectorAsset(page)
         : 'assets/quran_pages/$page.webp';
     final isLandscape =
         MediaQuery.of(context).orientation == Orientation.landscape;

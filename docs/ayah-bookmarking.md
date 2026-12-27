@@ -1,8 +1,8 @@
 # آيات الأزرق — وضع إشارة آية بالضغط المطوّل
 
-Long-press an ayah on an azrak (Warsh `an-Nafi'`) page to bookmark that
-specific ayah, and manage those ayah bookmarks from the bookmarks tab in the
-bottom sheet menu.
+Long-press an ayah on a vector mushaf page (Warsh via Al-Azraq, or Qaloon) to
+bookmark that specific ayah, and manage those ayah bookmarks from the bookmarks
+tab in the bottom sheet menu.
 
 ## Where the hit layer comes from
 
@@ -21,6 +21,15 @@ The same polygons are also published as compact per-page JSON by
 in `mushafs/warsh/kfqc/json/`. We vendor that JSON in `assets/warsh_json/` and
 use it as the source of truth for hit-testing. Parsing a 1–3 KB JSON file is
 much cheaper than regex-parsing a 300–600 KB SVG.
+
+Qaloon uses the same 604-page KFQC layout and ayah numbering, with its own
+artwork and polygon coordinates vendored in `assets/qalon/` and
+`assets/qalon_json/` from
+[quran-ws/quran-svg](https://github.com/quran-ws/quran-svg)
+(`mushafs/qalon/kfqc/`). `tool/compile_qalon_svgs.dart` regenerates both. Each
+vector style has its own `viewboxes.json`; `AyahPageGeometry.load(page,
+jsonDir:)` and `_ayahGeometryCache` are keyed by style so hit-testing and
+highlights use the matching polygons and viewBox.
 
 Pinned upstream commit: `0198423eb867ba26051aba6ac902cd5d10aadd1b`
 ("Fix ayah identity and complete polygon coverage in per-page data"). Earlier
@@ -90,7 +99,8 @@ test over every subpath of every ayah on the page.
 ## Files
 
 - `lib/data/ayah_geometry.dart`
-  - `AyahPageGeometry.load(page)` / `loadKey(key)` — load JSON + viewBox.
+  - `AyahPageGeometry.load(page, jsonDir: ...)` / `loadKey(key, jsonDir: ...)` —
+    load JSON + viewBox for the selected vector mushaf.
   - `AyahPageGeometry.fromJson(...)` — build `AyahGeometry` objects.
   - `AyahPageGeometry.parse(svg)` — legacy SVG parser, kept for parity tests.
   - `AyahPageGeometry.parsePolygon(...)` — handles both upstream encodings.
@@ -99,8 +109,8 @@ test over every subpath of every ayah on the page.
 - `lib/widgets/quran_page_image.dart`
   - `QuranPageImage` renders the compiled full page through `vector_graphics`
     and wraps it with a `GestureDetector` that fires `onLongPressStart` (only
-    for azrak pages; WebP asbahani pages skip the handler because they carry no
-    matching polygons).
+    for vector pages; WebP asbahani pages skip the handler because they carry
+    no matching polygons).
   - `_vectorPicture(...)` loads the compiled `.svg.vec` asset and draws the
     optional `AyahHighlightPainter` overlay.
 - `lib/screens/quran_page.dart`
@@ -126,18 +136,21 @@ page via `assets/quran-pages-index.json`, falling back to `assets/quran.json`.
 ## Geometry caching
 
 Parsed geometry is cached in `_ayahGeometryCache` (a
-`Map<int, AyahPageGeometry>`) in `quran_page.dart`, and the viewBox map is
-cached statically in `AyahPageGeometry`. `_prefetchPage` also warms the JSON
-hit layer for neighbouring pages. Both caches are per-session only.
+`Map<String, AyahPageGeometry>` keyed by `jsonDir:page`) in `quran_page.dart`,
+and the viewBox maps are cached per `jsonDir` in `AyahPageGeometry`.
+`_prefetchNeighbors` also warms the JSON hit layer for neighbouring pages.
+Both caches are per-session only.
 
 ## UX
 
-- Long-press anywhere on an azrak page: if the point falls inside an ayah
+- Long-press anywhere on a Warsh or Qaloon page: if the point falls inside an ayah
   polygon, the ayah reference is saved (or removed if already saved), a snack
   bar confirms the action, and the ayah is highlighted.
 - Short taps still open the menu; tap vs. long-press do not conflict.
 - Long-press on spaces with no ayah polygon does nothing.
 - In the asbahani way there are no matching polygons, so long-press is a no-op.
+- Switching mushaf clears the active ayah highlight because each style has its
+  own polygon geometry.
 - Jumping to a surah or bookmarked/search-result ayah always shows the full
   mushaf page. The base-page hit layer keeps the ayah highlight aligned; no
   cropped variant, letterboxing or `صفحة كاملة` chip is involved. Juz/hizb and
@@ -147,12 +160,12 @@ hit layer for neighbouring pages. Both caches are per-session only.
 
 `test/ayah_geometry_test.dart` verifies that the vendored JSON produces the
 same ayah identities, polygons and viewBox as the raw SVGs in
-`test/fixtures/azrak/` on pages 1, 2, 3, 15, 106, 300 and 604, checks that all
-604 compiled full-page assets exist, that `viewboxes.json` has only the 604
-base-page keys and that no surah-cropped assets remain, and covers hit-testing
-and highlight mapping.
-`test/vector_assets_test.dart` decodes every compiled full-page asset through
-the vector graphics codec.
+`test/fixtures/azrak/` on pages 1, 2, 3, 15, 106, 300 and 604, checks that the
+Qaloon hit layer loads with its own viewBoxes, and covers hit-testing and
+highlight mapping.
+`test/page_count_test.dart` checks that all 604 display and hit-layer files
+exist for every bundled style. `test/vector_assets_test.dart` decodes every
+compiled Azrak and Qaloon full-page asset through the vector graphics codec.
 
 ## Future work
 

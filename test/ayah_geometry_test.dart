@@ -142,4 +142,26 @@ void main() {
     expect(
         roundedPolygonPath(square, 0).contains(const Offset(0, 0)), isTrue);
   });
+
+  test('Qaloon hit layer loads with its own viewBoxes and polygons', () async {
+    const dir = 'assets/qalon_json';
+    for (final page in [1, 2, 3, 106, 300, pageCount]) {
+      final g = await AyahPageGeometry.load(page, jsonDir: dir);
+      expect(g.ayahs, isNotEmpty, reason: 'Qaloon page $page should have ayahs');
+      expect(g.viewBox.width, greaterThan(0));
+      expect(g.viewBox.height, greaterThan(0));
+      for (final a in g.ayahs) {
+        expect(a.polygons, isNotEmpty);
+        for (final p in a.polygons) {
+          expect(p.length, greaterThanOrEqualTo(3));
+        }
+      }
+    }
+    // Qaloon has its own viewBox origins; hit-testing uses them, not Warsh's.
+    final warsh = await AyahPageGeometry.load(3);
+    final qalon = await AyahPageGeometry.load(3, jsonDir: dir);
+    expect(qalon.viewBox, isNot(equals(warsh.viewBox)));
+    expect(qalon.pathFor(2, 5, const Size(400, 600)).computeMetrics().isNotEmpty,
+        isTrue);
+  });
 }

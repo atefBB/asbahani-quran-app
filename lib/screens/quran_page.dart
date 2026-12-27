@@ -19,6 +19,7 @@ import 'package:asbahani/data/quran_assets.dart';
 import 'package:asbahani/data/quran_navigation.dart';
 import 'package:asbahani/data/reader_bootstrap.dart';
 import 'package:asbahani/data/reader_preferences.dart';
+import 'package:asbahani/data/mushaf_style.dart';
 import 'package:asbahani/screens/quran_menu_tab.dart';
 import 'package:asbahani/screens/quran_tabs.dart';
 import 'package:asbahani/widgets/quran_page_image.dart';
@@ -58,7 +59,7 @@ class _QuranPageState extends State<QuranPage> {
   // The bottom sheet has its own element tree, so parent setState alone does
   // not rebuild the open bookmarks tab after an import.
   final ValueNotifier<int> _bookmarksVersion = ValueNotifier<int>(0);
-  final Map<int, AyahPageGeometry> _ayahGeometryCache = {};
+  final Map<String, AyahPageGeometry> _ayahGeometryCache = {};
   final PagePrefetchController _pagePrefetch =
       PagePrefetchController(totalPages: 0);
   AyahSearchIndex? _ayahSearchIndex;
@@ -70,9 +71,12 @@ class _QuranPageState extends State<QuranPage> {
   int _navigationGeneration = 0;
   List ways = [
     "مصحف مجمع الملك فهد (ورش من طريق الأزرق)",
-    "مصحف الأصبهاني إعداد علي صالح"
+    "مصحف الأصبهاني إعداد علي صالح",
+    "مصحف مجمع الملك فهد (قالون)"
   ];
   int activeWayIndex = 1; // asbahani
+
+  MushafStyle get _style => MushafStyle.fromIndex(activeWayIndex);
 
   // Focus mode hides the page chrome without leaving this PageView. Enter by
   // swiping up from the bottom edge; exit by swiping down from the top edge.
@@ -167,11 +171,10 @@ class _QuranPageState extends State<QuranPage> {
     if (!mounted) return;
     setState(() {
       activeWayIndex = newActiveWayIndex;
-      if (newActiveWayIndex == 1) {
-        _highlightAyahPage = null;
-        _highlightAyahKey = null;
-        _highlightGeometry = null;
-      }
+      // Highlight geometry belongs to one mushaf's polygon layer.
+      _highlightAyahPage = null;
+      _highlightAyahKey = null;
+      _highlightGeometry = null;
     });
     final current = _pageController.hasClients
         ? _pageController.page?.round() ?? 0
@@ -359,7 +362,7 @@ class _QuranPageState extends State<QuranPage> {
     if (_highlightAyahPage != page ||
         _highlightAyahKey == null ||
         _highlightGeometry == null ||
-        activeWayIndex == 1) {
+        !_style.isVector) {
       return null;
     }
     final parts = _highlightAyahKey!.split(':');
@@ -424,10 +427,10 @@ class _QuranPageState extends State<QuranPage> {
 
   /// Jumps to an ayah from search or the bookmark list. Asbahani pages have no
   /// ayah geometry, so the detail card supplies the text and location there;
-  /// the Warsh page still gets the inline highlight.
+  /// vector pages (Warsh and Qaloon) still get the inline highlight.
   Future<void> _openAyah(int page, int surah, int ayah) async {
     await _focusSurah(page, surah, ayah: ayah);
-    if (!mounted || activeWayIndex != 1) return;
+    if (!mounted || _style.isVector) return;
     _showAyahDetail(surah, ayah, page);
   }
 
@@ -531,13 +534,17 @@ class _QuranPageState extends State<QuranPage> {
       ).pageOfAyah(surah, ayah);
 
   Future<AyahPageGeometry?> _ayahGeometryFor(int page) async {
-    final cached = _ayahGeometryCache[page];
+    final style = _style;
+    final jsonDir = style.ayahJsonDir;
+    if (jsonDir == null) return null;
+    final cacheKey = '$jsonDir:$page';
+    final cached = _ayahGeometryCache[cacheKey];
     if (cached != null) {
       return cached;
     }
     try {
-      final geometry = await AyahPageGeometry.load(page);
-      _ayahGeometryCache[page] = geometry;
+      final geometry = await AyahPageGeometry.load(page, jsonDir: jsonDir);
+      _ayahGeometryCache[cacheKey] = geometry;
       return geometry;
     } catch (_) {
       return null;
@@ -555,7 +562,7 @@ class _QuranPageState extends State<QuranPage> {
   }) async {
     final generation = ++_navigationGeneration;
     AyahPageGeometry? geometry;
-    if (ayah != null && activeWayIndex == 0) {
+    if (ayah != null && _style.isVector) {
       geometry = await _ayahGeometryFor(page);
     }
     if (!mounted || generation != _navigationGeneration) return;
@@ -594,7 +601,7 @@ class _QuranPageState extends State<QuranPage> {
 
   Future<void> _handleAyahLongPress(
       int page, Offset position, Size size) async {
-    if (activeWayIndex == 1) return; // asbahani pages have no ayah polygons
+    if (!_style.isVector) return; // asbahani pages have no ayah polygons
     if (size.width <= 0 || size.height <= 0) return;
     final geometry = await _ayahGeometryFor(page);
     if (geometry == null || !mounted) return;
@@ -638,9 +645,9 @@ class _QuranPageState extends State<QuranPage> {
   // Warm the neighbouring page assets. Waking the hit layers is separate:
   // they are small JSON files used only for ayah bookmarks/highlights.
   void _prefetchNeighbors(int page) {
-    final azrak = activeWayIndex != 1;
-    _pagePrefetch.update(page, azrak: azrak, context: context);
-    if (azrak) {
+    final style = _style;
+    _pagePrefetch.update(page, style: style, context: context);
+    if (style.isVector) {
       for (final neighbor in _pagePrefetch.neighbors) {
         unawaited(_ayahGeometryFor(neighbor));
       }
@@ -760,11 +767,11 @@ class _QuranPageState extends State<QuranPage> {
       reverse: true, // For RTL navigation
       itemCount: totalPagesNumber,
       itemBuilder: (context, index) {
-        // Azrak SVGs are transparent, so a soft blue page tint shows through
-        // and is easier on the eyes; asbahani WebP images already carry their own
-        // white background.
+        // KFQC vector SVGs are transparent, so a soft blue page tint shows
+        // through; asbahani WebP images already carry their own white
+        // background.
         final pageBackground =
-            activeWayIndex == 0 ? const Color(0xFFDCEAF7) : Colors.white;
+            _style.isVector ? const Color(0xFFDCEAF7) : Colors.white;
         return Container(
           width: double.infinity,
           height: double.infinity,
@@ -793,7 +800,7 @@ class _QuranPageState extends State<QuranPage> {
                         behavior: HitTestBehavior.opaque,
                         child: QuranPageImage(
                           page: index + 1,
-                          azrak: activeWayIndex != 1,
+                          style: _style,
                           highlight: _highlightFor(index + 1),
                           onAyahLongPress: (position, size) =>
                               _handleAyahLongPress(index + 1, position, size),

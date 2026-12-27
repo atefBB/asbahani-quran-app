@@ -2,10 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:vector_graphics/vector_graphics_compat.dart';
 
+import 'package:asbahani/data/mushaf_style.dart';
+
 /// Warms the pages next to the one being read.
 ///
 /// There is one cache path per page type: Flutter's image cache for the WebP
-/// mushaf, and vector_graphics' decoded-picture cache for the compiled Warsh
+/// mushaf, and vector_graphics' decoded-picture cache for the compiled vector
 /// pages. The latter is populated by mounting a tiny invisible [VectorGraphic]
 /// with the same loader used by the real page, so the picture decoded here is
 /// the one the next page displays.
@@ -17,10 +19,10 @@ class PagePrefetchController {
   /// Supplied by the loaded page index; it starts at zero before bootstrap and
   /// is updated as soon as the manifest arrives.
   int totalPages;
-  final ValueNotifier<({int page, bool azrak})> _target =
-      ValueNotifier((page: 0, azrak: false));
+  final ValueNotifier<({int page, MushafStyle style})> _target =
+      ValueNotifier((page: 0, style: MushafStyle.asbahani));
 
-  ValueListenable<({int page, bool azrak})> get target => _target;
+  ValueListenable<({int page, MushafStyle style})> get target => _target;
 
   List<int> get neighbors {
     final page = _target.value.page;
@@ -32,14 +34,14 @@ class PagePrefetchController {
 
   void update(
     int page, {
-    required bool azrak,
+    required MushafStyle style,
     BuildContext? context,
   }) {
-    final next = (page: page, azrak: azrak);
+    final next = (page: page, style: style);
     if (next == _target.value) return;
     _target.value = next;
 
-    if (!azrak && context != null) {
+    if (!style.isVector && context != null) {
       for (final neighbor in neighbors) {
         precacheImage(
           AssetImage('assets/quran_pages/$neighbor.webp'),
@@ -64,10 +66,11 @@ class PagePrefetchOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ValueListenableBuilder<({int page, bool azrak})>(
+    return ValueListenableBuilder<({int page, MushafStyle style})>(
       valueListenable: controller.target,
       builder: (context, target, _) {
-        if (!target.azrak) return const SizedBox.shrink();
+        final style = target.style;
+        if (!style.isVector) return const SizedBox.shrink();
         return IgnorePointer(
           child: SizedBox(
             width: 1,
@@ -78,7 +81,7 @@ class PagePrefetchOverlay extends StatelessWidget {
                 children: [
                   for (final page in controller.neighbors)
                     createCompatVectorGraphic(
-                      loader: AssetBytesLoader('assets/azrak/$page.svg.vec'),
+                      loader: AssetBytesLoader(style.vectorAsset(page)),
                     ),
                 ],
               ),

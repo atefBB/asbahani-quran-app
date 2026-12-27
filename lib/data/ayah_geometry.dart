@@ -48,9 +48,8 @@ class AyahPageGeometry {
 
   const AyahPageGeometry({required this.viewBox, required this.ayahs});
 
-  static const String _jsonDir = 'assets/warsh_json';
-  static const String _viewBoxesAsset = '$_jsonDir/viewboxes.json';
-  static Map<String, Rect>? _viewBoxCache;
+  static const String defaultJsonDir = 'assets/warsh_json';
+  static final Map<String, Map<String, Rect>> _viewBoxCaches = {};
 
   AyahGeometry? findAt(double x, double y) {
     for (final ayah in ayahs) {
@@ -71,18 +70,23 @@ class AyahPageGeometry {
   }
 
   /// Loads the ayah hit layer from the per-page JSON published alongside the
-  /// Warsh/KFQC SVG pages. [viewboxes.json] keeps the exact `viewBox` used by
-  /// each local SVG so screen coordinates still line up with the artwork.
-  static Future<AyahPageGeometry> load(int page) =>
-      loadKey(page.toString().padLeft(3, '0'));
+  /// KFQC SVG pages. [viewboxes.json] keeps the exact `viewBox` used by each
+  /// local SVG so screen coordinates still line up with the artwork.
+  static Future<AyahPageGeometry> load(
+    int page, {
+    String jsonDir = defaultJsonDir,
+  }) => loadKey(page.toString().padLeft(3, '0'), jsonDir: jsonDir);
 
   /// Same as [load], but accepts a zero-padded page key such as `007`.
-  static Future<AyahPageGeometry> loadKey(String key) async {
-    final viewBox = (await _viewBoxes())[key];
+  static Future<AyahPageGeometry> loadKey(
+    String key, {
+    String jsonDir = defaultJsonDir,
+  }) async {
+    final viewBox = (await _viewBoxes(jsonDir))[key];
     if (viewBox == null) {
-      throw StateError('No viewBox entry for ayah layer "$key".');
+      throw StateError('No viewBox entry for ayah layer "$key" in $jsonDir.');
     }
-    final source = await rootBundle.loadString('$_jsonDir/$key.json');
+    final source = await rootBundle.loadString('$jsonDir/$key.json');
     return fromJson(source, viewBox: viewBox);
   }
 
@@ -100,12 +104,14 @@ class AyahPageGeometry {
     return AyahPageGeometry(viewBox: viewBox, ayahs: ayahs);
   }
 
-  /// Reads a page's `viewBox` values once, instead of parsing the full SVG.
-  static Future<Map<String, Rect>> _viewBoxes() async {
-    final cached = _viewBoxCache;
+  /// Reads a page's `viewBox` values once per mushaf, instead of parsing the
+  /// full SVG.
+  static Future<Map<String, Rect>> _viewBoxes(String jsonDir) async {
+    final cached = _viewBoxCaches[jsonDir];
     if (cached != null) return cached;
-    final decoded = jsonDecode(await rootBundle.loadString(_viewBoxesAsset))
-        as Map<String, dynamic>;
+    final decoded = jsonDecode(
+      await rootBundle.loadString('$jsonDir/viewboxes.json'),
+    ) as Map<String, dynamic>;
     final result = <String, Rect>{};
     decoded.forEach((key, value) {
       final parts = value as List<dynamic>;
@@ -116,7 +122,8 @@ class AyahPageGeometry {
         (parts[3] as num).toDouble(),
       );
     });
-    return _viewBoxCache = result;
+    _viewBoxCaches[jsonDir] = result;
+    return result;
   }
 
   /// Legacy SVG parser, kept so tests can verify that the JSON layer and the

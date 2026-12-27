@@ -174,31 +174,33 @@ class _DecodeStats extends VectorGraphicsCodecListener {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('all compiled azrak pages decode with the vector graphics codec', () {
-    const codec = VectorGraphicsCodec();
-    final pageCount = quranPageCount();
+  for (final style in ['azrak', 'qalon']) {
+    test('all compiled $style pages decode with the vector graphics codec', () {
+      const codec = VectorGraphicsCodec();
+      final pageCount = quranPageCount();
 
-    for (var page = 1; page <= pageCount; page++) {
-      final file = File('assets/azrak/$page.svg.vec');
-      expect(file.existsSync(), isTrue,
-          reason: 'missing compiled display asset for page $page');
+      for (var page = 1; page <= pageCount; page++) {
+        final file = File('assets/$style/$page.svg.vec');
+        expect(file.existsSync(), isTrue,
+            reason: 'missing compiled display asset for $style page $page');
 
-      final stats = _DecodeStats();
-      final response = codec.decode(
-        ByteData.sublistView(file.readAsBytesSync()),
-        stats,
-      );
+        final stats = _DecodeStats();
+        final response = codec.decode(
+          ByteData.sublistView(file.readAsBytesSync()),
+          stats,
+        );
 
-      expect(response.complete, isTrue,
-          reason: 'page $page did not decode completely');
-      expect(stats.width, greaterThan(0),
-          reason: 'page $page decoded without a width');
-      expect(stats.height, greaterThan(0),
-          reason: 'page $page decoded without a height');
-      expect(stats.paths, greaterThan(0),
-          reason: 'page $page decoded without paths');
-      expect(stats.draws, greaterThan(0),
-          reason: 'page $page decoded without draw commands');
-    }
-  });
+        expect(response.complete, isTrue,
+            reason: '$style page $page did not decode completely');
+        expect(stats.width, greaterThan(0),
+            reason: '$style page $page decoded without a width');
+        expect(stats.height, greaterThan(0),
+            reason: '$style page $page decoded without a height');
+        expect(stats.paths, greaterThan(0),
+            reason: '$style page $page decoded without paths');
+        expect(stats.draws, greaterThan(0),
+            reason: '$style page $page decoded without draw commands');
+      }
+    });
+  }
 }

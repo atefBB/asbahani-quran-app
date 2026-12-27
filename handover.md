@@ -17,7 +17,11 @@ starts or finishes.
   - `app-arm64-v8a-release.apk`: **280,930,915 bytes / 280.9 MB**
   - `app-armeabi-v7a-release.apk`: **278,409,155 bytes / 278.4 MB**
   - `app-x86_64-release.apk`: **282,404,437 bytes / 282.4 MB**
-- Latest code: tag `v1.28.0-beta`, Azrak full-precision vector recompilation.
+- Latest code: tag `v1.28.0-beta` plus **uncommitted, untagged Qaloon work**
+  (backlog item 14 below). Implemented locally and browser-verified; awaiting
+  approval to commit/push/tag. New assets add ~231.8 MB raw / ~184.9 MB
+  deflated, so the next release APKs will be roughly +185 MB over
+  `v1.28.0-beta` (estimated universal ~500 MB, arm64 ~466 MB).
 - `assets/azrak` is 262 MB (604 full pages) after recompiling full-precision
   control points from the private `asbahani-azrak-raw-svgs` sources. The earlier
   fp16 build (138 MB) softened dense ayah glyph edges; this restores the sharper
@@ -39,15 +43,17 @@ starts or finishes.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 51/51 passing
+- `flutter test`: 54/54 passing (with uncommitted Qaloon work; 51/51 at tag
+  `v1.28.0-beta`)
 - Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
   full 604-page source set (plus the now-unused surah variants) remain in the
   private `asbahani-azrak-raw-svgs` repo.
 
-The app bundles two complete mushaf styles: 604 Asbahani WebP pages and 604
-compiled Warsh `.svg.vec` full pages. Every surah or ayah jump shows the full
-mushaf page. The ayah hit layer comes from vendored `assets/warsh_json/`, not
-from parsing the SVGs.
+The app bundles three complete mushaf styles (two shipped, one awaiting
+release): 604 Asbahani WebP pages, 604 compiled Warsh `.svg.vec` full pages,
+and 604 compiled Qaloon `.svg.vec` full pages. Every surah or ayah jump shows
+the full mushaf page. The ayah hit layers come from vendored
+`assets/warsh_json/` and `assets/qalon_json/`, not from parsing the SVGs.
 
 ## Size background
 
@@ -336,6 +342,44 @@ Applied:
   user explicitly excluded them; keep this a focused offline mushaf reader and
   do not propose them again.
 
+### 14. Add Qaloon riwayat from `quran-ws/quran-svg` — `[in progress]` (code complete, awaiting release approval)
+
+Requested by the user: `https://github.com/quran-ws/quran-svg`, Qaloon/KFQC
+604 full pages. Full precision to match the user's sharpness requirement for
+Azrak (fp16 was rejected in item 3).
+
+- Source: sparse checkout of `mushafs/qalon/kfqc/svg` (368,022,803 B) and
+  `mushafs/qalon/kfqc/json` (2,216,530 B). No raw SVGs are committed; only the
+  compiled vectors and polygon JSON are bundled. Upstream attribution:
+  CC BY 4.0 for the polygon/metadata layer, MIT tools, attribution waived for
+  product use; Qaloon traced from KFQC `1443-qalon.zip` (`docs/PROVENANCE.md`).
+- `tool/compile_qalon_svgs.dart` compiles all 604 base pages into
+  `assets/qalon/1.svg.vec` … `604.svg.vec` (231,809,039 B) with
+  `useHalfPrecisionControlPoints: false`, `enableOverdrawOptimizer: false` and
+  PathOps initialized; copies `assets/qalon_json/001.json` … `604.json` and
+  writes `assets/qalon_json/viewboxes.json`. The 118 surah-cropped variants are
+  not bundled.
+- Qaloon shares the Warsh/KFQC 604-page layout and all 6,214 ayah identities,
+  so `assets/quran-pages-index.json` resolves every ayah to a page containing
+  it in Qaloon too. Qaloon's viewBoxes differ from Warsh's (only 11/604 match),
+  and four boundary ayahs (`4:44`, `20:86`, `24:36`, `24:42`) have polygons on
+  two adjacent Qaloon pages; each vector style therefore has its own
+  `viewboxes.json`, JSON hit layer and geometry cache key.
+- `lib/data/mushaf_style.dart` defines the three styles in `activeWayIndex`
+  order (0 Azrak, 1 Asbahani, 2 Qaloon). Generalized `QuranPageImage`,
+  `PagePrefetchController`, `AyahPageGeometry.load(..., jsonDir:)` and
+  `quran_page.dart` (ways menu, background tint, highlight, long-press,
+  search/bookmark jumps). `_ayahGeometryCache` is keyed by `jsonDir:page`, and
+  switching styles clears the active highlight.
+- Verified: `flutter analyze` clean, `flutter test` 54/54 (all 604 Qaloon
+  vectors decode; Qaloon geometry, hit layer and prefetch covered), web release
+  build. Headless Chromium / browser check of style index 2: Qaloon vectors
+  and `qalon_json` load, page 100 renders full ink (6.6% dark vs 5.3% for
+  Azrak), long-press resolves `4:134` via Qaloon polygons and persists the
+  ayah bookmark, no console errors from the app.
+- Remaining: user approval to commit/push/tag; CI build to record real APK
+  sizes, then update Current state with the tag and measured deltas.
+
 ## Change log
 
 - 2026-11-24: Created this handover with the size investigation and backlog.
@@ -549,3 +593,12 @@ Applied:
   `v1.28.0-beta`; CI run `52094155772` succeeded. Real APK sizes: universal
   314,222,449 B, arm64 280,930,915 B, armeabi-v7a 278,409,155 B, x86_64
   282,404,437 B — each 127,188,156 B (121.3 MiB) larger than `v1.27.0-beta`.
+- 2026-12-27: Implemented backlog item 14 (Qaloon riwayat) from
+  `quran-ws/quran-svg` at full precision, with 604 compiled `.svg.vec` pages
+  (231,809,039 B), 604 Qaloon ayah JSON layers + `viewboxes.json`, and the
+  three-style `MushafStyle` abstraction across rendering, prefetch, geometry,
+  long-press and search/bookmark navigation. `flutter analyze` clean, 54/54
+  tests, web release build and headless browser verification (vector ink,
+  `qalon_json` hit-testing, ayah bookmark `4:134` on page 100). Assets are
+  ~184.9 MB deflated; awaiting approval to commit/push/tag and record CI APK
+  sizes.
