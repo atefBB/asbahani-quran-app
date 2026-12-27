@@ -6,22 +6,20 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.28.0-beta` (Azrak full-precision vectors); CI run
-  `52094155772` succeeded
-- Previous tags: `v1.27.0-beta` (`8482a3a`; CI run `48577277779` succeeded);
+- Latest tag: `v1.29.0-beta` (`f2f7c0f`, Qaloon riwayat); CI run
+  `52130107003` succeeded
+- Previous tags: `v1.28.0-beta` (`ff5d381`; CI run `52094155772` succeeded);
+  `v1.27.0-beta` (`8482a3a`; CI run `48577277779` succeeded);
   `v1.26.0-beta` (`cb4c31b`; CI run `48529749336` succeeded)
-- Latest shipped release APKs (`v1.28.0-beta`, all upload-key signed). Each is
-  **127,188,156 bytes / 121.3 MiB larger** than `v1.27.0-beta` — the restored
-  full-precision Azrak vectors (item 3 tradeoff reversed for glyph sharpness):
-  - `app-release.apk` (universal): **314,222,449 bytes / 314.2 MB**
-  - `app-arm64-v8a-release.apk`: **280,930,915 bytes / 280.9 MB**
-  - `app-armeabi-v7a-release.apk`: **278,409,155 bytes / 278.4 MB**
-  - `app-x86_64-release.apk`: **282,404,437 bytes / 282.4 MB**
-- Latest code: tag `v1.28.0-beta` plus **uncommitted, untagged Qaloon work**
-  (backlog item 14 below). Implemented locally and browser-verified; awaiting
-  approval to commit/push/tag. New assets add ~231.8 MB raw / ~184.9 MB
-  deflated, so the next release APKs will be roughly +185 MB over
-  `v1.28.0-beta` (estimated universal ~500 MB, arm64 ~466 MB).
+- Latest shipped release APKs (`v1.29.0-beta`, all upload-key signed). Each is
+  **185,112,515 bytes / 176.5 MiB larger** than `v1.28.0-beta` — the added
+  full-precision Qaloon vectors and hit layer (item 14):
+  - `app-release.apk` (universal): **499,334,964 bytes / 499.3 MB**
+  - `app-arm64-v8a-release.apk`: **466,043,430 bytes / 466.0 MB**
+  - `app-armeabi-v7a-release.apk`: **463,521,670 bytes / 463.5 MB**
+  - `app-x86_64-release.apk`: **467,516,952 bytes / 467.5 MB**
+- Latest code: tag `v1.29.0-beta` (full-precision Qaloon riwayat, backlog item
+  14). New assets add 231,809,039 B raw / ~184.9 MB deflated.
 - `assets/azrak` is 262 MB (604 full pages) after recompiling full-precision
   control points from the private `asbahani-azrak-raw-svgs` sources. The earlier
   fp16 build (138 MB) softened dense ayah glyph edges; this restores the sharper
@@ -43,15 +41,14 @@ starts or finishes.
 - CI action versions: `actions/checkout@v7`, `actions/setup-java@v6`,
   `subosito/flutter-action@v2`.
 - `flutter analyze`: clean
-- `flutter test`: 54/54 passing (with uncommitted Qaloon work; 51/51 at tag
-  `v1.28.0-beta`)
+- `flutter test`: 54/54 passing (51/51 at tag `v1.28.0-beta`)
 - Raw SVG fixtures: 7 parity pages (~2.9 MB) in `test/fixtures/azrak/`; the
   full 604-page source set (plus the now-unused surah variants) remain in the
   private `asbahani-azrak-raw-svgs` repo.
 
-The app bundles three complete mushaf styles (two shipped, one awaiting
-release): 604 Asbahani WebP pages, 604 compiled Warsh `.svg.vec` full pages,
-and 604 compiled Qaloon `.svg.vec` full pages. Every surah or ayah jump shows
+The app bundles three complete mushaf styles: 604 Asbahani WebP pages, 604
+compiled Warsh `.svg.vec` full pages, and 604 compiled Qaloon `.svg.vec` full
+pages. Every surah or ayah jump shows
 the full mushaf page. The ayah hit layers come from vendored
 `assets/warsh_json/` and `assets/qalon_json/`, not from parsing the SVGs.
 
@@ -342,7 +339,7 @@ Applied:
   user explicitly excluded them; keep this a focused offline mushaf reader and
   do not propose them again.
 
-### 14. Add Qaloon riwayat from `quran-ws/quran-svg` — `[in progress]` (code complete, awaiting release approval)
+### 14. Add Qaloon riwayat from `quran-ws/quran-svg` — `[done]`
 
 Requested by the user: `https://github.com/quran-ws/quran-svg`, Qaloon/KFQC
 604 full pages. Full precision to match the user's sharpness requirement for
@@ -377,8 +374,10 @@ Azrak (fp16 was rejected in item 3).
   and `qalon_json` load, page 100 renders full ink (6.6% dark vs 5.3% for
   Azrak), long-press resolves `4:134` via Qaloon polygons and persists the
   ayah bookmark, no console errors from the app.
-- Remaining: user approval to commit/push/tag; CI build to record real APK
-  sizes, then update Current state with the tag and measured deltas.
+- Shipped in `v1.29.0-beta` (`f2f7c0f`); CI run `52130107003` succeeded. Real
+  APK sizes: universal 499,334,964 B, arm64 466,043,430 B, armeabi-v7a
+  463,521,670 B, x86_64 467,516,952 B — each 185,112,515 B (176.5 MiB) larger
+  than `v1.28.0-beta`.
 
 ## Change log
 
@@ -593,12 +592,14 @@ Azrak (fp16 was rejected in item 3).
   `v1.28.0-beta`; CI run `52094155772` succeeded. Real APK sizes: universal
   314,222,449 B, arm64 280,930,915 B, armeabi-v7a 278,409,155 B, x86_64
   282,404,437 B — each 127,188,156 B (121.3 MiB) larger than `v1.27.0-beta`.
-- 2026-12-27: Implemented backlog item 14 (Qaloon riwayat) from
+- 2026-12-27: Implemented and shipped backlog item 14 (Qaloon riwayat) from
   `quran-ws/quran-svg` at full precision, with 604 compiled `.svg.vec` pages
   (231,809,039 B), 604 Qaloon ayah JSON layers + `viewboxes.json`, and the
   three-style `MushafStyle` abstraction across rendering, prefetch, geometry,
   long-press and search/bookmark navigation. `flutter analyze` clean, 54/54
   tests, web release build and headless browser verification (vector ink,
-  `qalon_json` hit-testing, ayah bookmark `4:134` on page 100). Assets are
-  ~184.9 MB deflated; awaiting approval to commit/push/tag and record CI APK
-  sizes.
+  `qalon_json` hit-testing, ayah bookmark `4:134` on page 100). Tagged
+  `v1.29.0-beta` (`f2f7c0f`); CI run `52130107003` succeeded. Real APK sizes:
+  universal 499,334,964 B, arm64 466,043,430 B, armeabi-v7a 463,521,670 B,
+  x86_64 467,516,952 B — each 185,112,515 B (176.5 MiB) larger than
+  `v1.28.0-beta`.
