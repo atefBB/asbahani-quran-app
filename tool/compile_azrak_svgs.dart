@@ -56,7 +56,9 @@ void main(List<String> args) {
       // "Infinity or NaN toInt"; the compiled output is pixel-identical
       // without it (verified against page 300 in the browser).
       enableOverdrawOptimizer: false,
-      useHalfPrecisionControlPoints: true,
+      // Full precision keeps ayah glyph outlines sharp. Half precision saved
+      // ~152 MB in the APK but visibly softened dense text.
+      useHalfPrecisionControlPoints: false,
     );
     File('${output.path}${Platform.pathSeparator}$name')
         .writeAsBytesSync(bytes, flush: true);

@@ -6,26 +6,25 @@ starts or finishes.
 ## Current state
 
 - Branch: `svg-pages`
-- Latest tag: `v1.27.0-beta` (search and ayah actions); CI run `48577277779`
-  succeeded
-- Previous tags: `v1.26.0-beta` (`cb4c31b`; CI run `48529749336` succeeded);
-  `v1.25.0-beta` (`bdcc3f7`; CI run `47129855579` succeeded)
+- Latest tag: `v1.28.0-beta` (Azrak full-precision vectors); CI result pending
+- Previous tags: `v1.27.0-beta` (`8482a3a`; CI run `48577277779` succeeded);
+  `v1.26.0-beta` (`cb4c31b`; CI run `48529749336` succeeded)
 - Latest shipped release APKs (`v1.27.0-beta`, all upload-key signed). The
   search/ayah-actions code adds only 65–213 KB over `v1.26.0-beta`:
   - `app-release.apk` (universal): **187,034,293 bytes / 178.4 MB** (+213,276 B)
   - `app-arm64-v8a-release.apk`: **153,742,759 bytes / 146.6 MB** (+65,820 B)
   - `app-armeabi-v7a-release.apk`: **151,220,999 bytes / 144.2 MB** (+82,204 B)
   - `app-x86_64-release.apk`: **155,216,281 bytes / 148.0 MB** (+65,820 B)
-- `v1.26.0-beta` APKs, for comparison (lossless WebP Asbahani pages): universal
-  186,821,017 B, arm64 153,676,939 B, armeabi-v7a 151,138,795 B, x86_64
-  155,150,461 B.
-- Latest code: tag `v1.27.0-beta`, which includes search/ayah actions (backlog
-  item 9).
-- `assets/azrak` is 138 MB (604 full pages) after pruning the 118 surah-cropped
-  variants; it was 166 MB. Browser diffs vs full precision: page 300 mean
-  channel delta 1.13–1.31/255 (4.27% of pixels >8) at 1× and 0.91–1.06/255
-  (2.30% >8) at 3×. All 604 full-page assets decode and the
-  vector/geometry/prefetch tests pass.
+- `v1.28.0-beta` recompiles Azrak pages at full precision to restore ayah glyph
+  sharpness (backlog item 3 tradeoff reversed). Source asset bytes go from
+  142,563,003 B (fp16) to 272,751,699 B (+130,188,696 B); `assets/azrak` grows
+  from 138 MB to 262 MB. Real APK sizes recorded after CI.
+- Latest code: tag `v1.28.0-beta`, Azrak full-precision vector recompilation.
+- `assets/azrak` is 262 MB (604 full pages) after recompiling full-precision
+  control points from the private `asbahani-azrak-raw-svgs` sources. The earlier
+  fp16 build (138 MB) softened dense ayah glyph edges; this restores the sharper
+  outlines at the cost of a larger install. All 604 full-page assets decode and
+  the vector/geometry/prefetch tests pass.
 - `assets/quran_pages` now ships 604 lossless WebPs (49,018,502 B total,
   pixel-identical to the 67,569,671 B PNG set). `QuranPageImage`,
   `PagePrefetchController`, the page test, README and docs point at `.webp`;
@@ -539,3 +538,9 @@ Applied:
   bookmark list. Tagged `v1.27.0-beta`; CI run `48577277779` succeeded. Release
   APKs: universal 187,034,293 B, arm64 153,742,759 B, armeabi-v7a 151,220,999 B,
   x86_64 155,216,281 B (65–213 KB over `v1.26.0-beta`).
+- 2026-12-27: Fixed softened Azrak ayah glyphs caused by the fp16 vector build.
+  Recompiled all 604 Azrak `.svg.vec` pages from the private raw SVGs with
+  `useHalfPrecisionControlPoints: false` in `tool/compile_azrak_svgs.dart`.
+  Asset bytes: 142,563,003 B -> 272,751,699 B (+130,188,696 B); `assets/azrak`
+  138 MB -> 262 MB. `flutter analyze` clean, 51/51 tests. Tagged
+  `v1.28.0-beta`; CI result pending.
