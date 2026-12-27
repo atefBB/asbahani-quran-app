@@ -93,7 +93,12 @@ the split APKs).
 - CI built and published `v1.10.0-beta` successfully; the released APK was
   inspected and contains none of the three removed assets.
 
-### 3. Half-precision compiled SVG pages — `[done]`
+### 3. Half-precision compiled SVG pages — `[done]` (reversed in `v1.28.0-beta`)
+
+The fp16 tradeoff below was shipped through `v1.27.0-beta`, then reverted in
+`v1.28.0-beta`: users noticed softened ayah glyphs, so all 604 Azrak pages were
+recompiled at full precision (`useHalfPrecisionControlPoints: false`). See the
+2026-12-27 change log entry for the current sizes.
 
 `useHalfPrecisionControlPoints: true` in `tool/compile_azrak_svgs.dart` cuts
 azrak from 209.6 MB to ~82 MB deflated. Earlier pixel sampling projected a
