@@ -3,17 +3,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
-/// Last tab: the wake-lock switch and the two mushaf styles.
+/// Last tab: the wake-lock switch and the available mushaf styles.
 class WaysTab extends StatelessWidget {
   const WaysTab({
     super.key,
     required this.ways,
+    required this.activeIndex,
     required this.keepAwake,
     required this.onKeepAwakeChanged,
     required this.onWaySelected,
   });
 
   final List ways;
+  final int activeIndex;
   final bool keepAwake;
   final ValueChanged<bool> onKeepAwakeChanged;
   final ValueChanged<int> onWaySelected;
@@ -34,8 +36,18 @@ class WaysTab extends StatelessWidget {
             itemCount: ways.length,
             itemBuilder: (context, index) {
               final way = ways[index];
+              final selected = index == activeIndex;
               return ListTile(
+                leading: Icon(
+                  selected
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.black45,
+                ),
                 title: Text('$way'),
+                selected: selected,
                 onTap: () {
                   Navigator.pop(context);
                   onWaySelected(index);

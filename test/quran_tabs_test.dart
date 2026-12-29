@@ -31,11 +31,15 @@ void main() {
       tester,
       WaysTab(
         ways: const ['أول', 'ثانٍ'],
+        activeIndex: 0,
         keepAwake: false,
         onKeepAwakeChanged: (value) => wakeChanged = value,
         onWaySelected: (index) => selected = index,
       ),
     );
+
+    expect(find.byIcon(Icons.radio_button_checked), findsOneWidget);
+    expect(find.byIcon(Icons.radio_button_unchecked), findsOneWidget);
 
     final switchTile = tester.widget<SwitchListTile>(find.byType(SwitchListTile));
     expect(switchTile.value, isFalse);

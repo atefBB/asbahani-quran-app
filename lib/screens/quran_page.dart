@@ -939,6 +939,7 @@ class _QuranPageState extends State<QuranPage> {
                           ),
                           WaysTab(
                             ways: ways,
+                            activeIndex: activeWayIndex,
                             keepAwake: _keepAwake,
                             onKeepAwakeChanged: _setKeepAwake,
                             onWaySelected: (index) =>
